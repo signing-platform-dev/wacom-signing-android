@@ -1,0 +1,10 @@
+package com.steven.dynamicformdemo.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class FormSubmission(
+    val formId: String,
+    val formVersion: Int,
+    val answers: Map<String, String>
+)
