@@ -1,12 +1,26 @@
 package com.steven.dynamicformdemo.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -14,21 +28,18 @@ import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.data.SubmissionResponse
+import com.steven.dynamicformdemo.presentation.preview.FormPreviewScreen
+import com.steven.dynamicformdemo.presentation.success.SubmissionSuccessScreen
 import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
-private val prettyJson = Json {
-    prettyPrint = true
-}
-
 @Composable
 fun DynamicFormScreen(
     form: FormDefinition,
-    onSubmit: suspend (FormSubmission) -> SubmissionResponse
+    onSubmit: suspend (FormSubmission) -> SubmissionResponse,
+    onFinished: () -> Unit
 ) {
     var answers by rememberSaveable {
         mutableStateOf<Map<String, String>>(emptyMap())
@@ -38,22 +49,67 @@ fun DynamicFormScreen(
         mutableStateOf<Map<String, String>>(emptyMap())
     }
 
-    var submittedJson by rememberSaveable {
-        mutableStateOf("")
+    val coroutineScope = rememberCoroutineScope()
+
+    var pendingSubmission by remember {
+        mutableStateOf<FormSubmission?>(null)
     }
 
-    val coroutineScope = rememberCoroutineScope()
+    var successResponse by remember {
+        mutableStateOf<SubmissionResponse?>(null)
+    }
 
     var isSubmitting by rememberSaveable {
         mutableStateOf(false)
     }
 
-    var submitMessage by rememberSaveable {
+    var submitError by rememberSaveable {
         mutableStateOf("")
     }
 
-    var submitError by rememberSaveable {
-        mutableStateOf("")
+    val finalSuccessResponse = successResponse
+
+    if (finalSuccessResponse != null) {
+        SubmissionSuccessScreen(
+            response = finalSuccessResponse,
+            onBackToForms = onFinished
+        )
+
+        return
+    }
+
+    val submissionToPreview = pendingSubmission
+
+    if (submissionToPreview != null) {
+        FormPreviewScreen(
+            form = form,
+            submission = submissionToPreview,
+            isSubmitting = isSubmitting,
+            errorMessage = if (submitError.isBlank()) null else submitError,
+            onBackToEdit = {
+                pendingSubmission = null
+                submitError = ""
+            },
+            onConfirmSubmit = {
+                coroutineScope.launch {
+                    try {
+                        isSubmitting = true
+                        submitError = ""
+
+                        val response = onSubmit(submissionToPreview)
+
+                        successResponse = response
+                        pendingSubmission = null
+                    } catch (e: Exception) {
+                        submitError = "Submission failed. Please try again."
+                    } finally {
+                        isSubmitting = false
+                    }
+                }
+            }
+        )
+
+        return
     }
 
     Column(
@@ -81,6 +137,7 @@ fun DynamicFormScreen(
                 onValueChange = { newValue ->
                     answers = answers + (field.id to newValue)
                     errors = errors - field.id
+                    submitError = ""
                 }
             )
         }
@@ -93,7 +150,6 @@ fun DynamicFormScreen(
                 )
 
                 errors = validationErrors
-                submitMessage = ""
                 submitError = ""
 
                 if (validationErrors.isEmpty()) {
@@ -103,59 +159,19 @@ fun DynamicFormScreen(
                         answers = answers
                     )
 
-                    submittedJson = prettyJson.encodeToString(submission)
-                    isSubmitting = true
-
-                    coroutineScope.launch {
-                        try {
-                            val response = onSubmit(submission)
-
-                            submitMessage =
-                                "Status: ${response.status}\n" +
-                                        "Message: ${response.message}\n" +
-                                        "Submission ID: ${response.submissionId}"
-                        } catch (e: Exception) {
-                            submitError = "Submission failed: ${e.message}"
-                        } finally {
-                            isSubmitting = false
-                        }
-                    }
+                    pendingSubmission = submission
                 }
             },
             enabled = !isSubmitting,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (isSubmitting) "Submitting..." else "Submit")
-        }
-
-        if (submitMessage.isNotBlank()) {
-            Text(
-                text = "Backend Response",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = submitMessage,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text("Review")
         }
 
         if (submitError.isNotBlank()) {
             Text(
                 text = submitError,
                 color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        if (submittedJson.isNotBlank()) {
-            Text(
-                text = "Submission JSON",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = submittedJson,
-                style = MaterialTheme.typography.bodySmall
             )
         }
     }
@@ -281,7 +297,9 @@ fun SimpleSelectField(
     error: String?,
     onValueSelected: (String) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember {
+        mutableStateOf(false)
+    }
 
     Column {
         Text(
@@ -290,7 +308,9 @@ fun SimpleSelectField(
         )
 
         Button(
-            onClick = { expanded = true },
+            onClick = {
+                expanded = true
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (selectedValue.isBlank()) "Choose option" else selectedValue)
@@ -298,11 +318,15 @@ fun SimpleSelectField(
 
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = {
+                expanded = false
+            }
         ) {
             field.options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = {
+                        Text(option)
+                    },
                     onClick = {
                         onValueSelected(option)
                         expanded = false
