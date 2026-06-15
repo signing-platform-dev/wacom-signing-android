@@ -1,8 +1,29 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+
+    id("com.google.devtools.ksp") version "2.0.21-1.0.27"
+}
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { inputStream ->
+        localProperties.load(inputStream)
+    }
+}
+
+val wacomSignatureLicense = localProperties.getProperty("WACOM_SIGNATURE_LICENSE", "")
+
+fun String.escapeForBuildConfig(): String {
+    return this
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
 }
 
 android {
@@ -17,6 +38,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField(
+            "String",
+            "WACOM_SIGNATURE_LICENSE",
+            "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
+        )
     }
 
     buildTypes {
@@ -41,15 +68,26 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
 dependencies {
-    implementation(libs.androidx.core.ktx)
+    implementation(files("libs/signaturesdk_2.4.aar"))
+    implementation(files("libs/will-sdk-1.8.4.aar"))
 
+    implementation("androidx.appcompat:appcompat:1.7.0")
+
+    implementation("org.bitbucket.b_c:jose4j:0.5.2")
+    implementation("com.madgag.spongycastle:bcpkix-jdk15on:1.58.0.0")
+    implementation("com.madgag.spongycastle:bcpg-jdk15on:1.58.0.0")
+    implementation("com.madgag.spongycastle:prov:1.58.0.0")
+    implementation("com.madgag.spongycastle:core:1.58.0.0")
+
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.activity.compose)
 
     implementation(platform(libs.androidx.compose.bom))
@@ -58,16 +96,20 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
 
-    implementation(libs.kotlinx.serialization.json)
+    implementation("androidx.compose.material:material-icons-extended")
 
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
 
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.kotlinx.serialization)
-
     implementation(libs.kotlinx.coroutines)
 
-    implementation(libs.androidx.navigation.compose)
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
+
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     testImplementation(libs.junit)
 

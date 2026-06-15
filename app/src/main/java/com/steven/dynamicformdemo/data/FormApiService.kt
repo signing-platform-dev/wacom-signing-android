@@ -1,11 +1,18 @@
 package com.steven.dynamicformdemo.data
 
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 
 interface FormApiService {
+
+    @POST("api/auth/mobile-login")
+    suspend fun login(
+        @Body request: LoginRequest
+    ): LoginResponse
 
     @GET("api/forms")
     suspend fun getForms(): List<FormListItem>
@@ -19,4 +26,21 @@ interface FormApiService {
     suspend fun submitForm(
         @Body submission: FormSubmission
     ): SubmissionResponse
+
+    @GET("api/form-submissions")
+    suspend fun getSubmissions(): List<FormSubmissionListItem>
+
+    @GET("api/signing-jobs")
+    suspend fun getSigningJobs(): List<SigningJobListItem>
+
+    @GET("api/signing-jobs/{jobId}")
+    suspend fun getSigningJob(
+        @Path("jobId") jobId: String
+    ): SigningJobDetails
+
+    @PATCH("api/signing-jobs/{jobId}/status")
+    suspend fun updateSigningJobStatus(
+        @Path("jobId") jobId: String,
+        @Body request: UpdateSigningJobStatusRequest
+    ): Response<Unit>
 }

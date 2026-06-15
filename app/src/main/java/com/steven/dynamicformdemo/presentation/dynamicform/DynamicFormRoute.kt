@@ -11,6 +11,7 @@ import com.steven.dynamicformdemo.ui.DynamicFormScreen
 fun DynamicFormRoute(
     formId: String,
     onFinished: () -> Unit,
+    onBack: () -> Unit,
     viewModel: DynamicFormViewModel = viewModel()
 ) {
     val uiState = viewModel.uiState
@@ -34,7 +35,8 @@ fun DynamicFormRoute(
                 onSubmit = { submission ->
                     viewModel.submitForm(submission)
                 },
-                onFinished = onFinished
+                onFinished = onFinished,
+                onBack = onBack
             )
         }
     }

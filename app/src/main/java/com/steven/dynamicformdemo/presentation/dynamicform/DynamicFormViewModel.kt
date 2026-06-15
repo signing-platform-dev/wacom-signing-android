@@ -41,7 +41,7 @@ class DynamicFormViewModel : ViewModel() {
             } catch (e: Exception) {
                 uiState = uiState.copy(
                     isLoading = false,
-                    errorMessage = "Could not load this form. Please try again."
+                    errorMessage = "Could not load this form: ${e.message}"
                 )
             }
         }

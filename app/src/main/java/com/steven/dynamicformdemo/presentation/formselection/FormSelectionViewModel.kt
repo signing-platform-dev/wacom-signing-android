@@ -17,27 +17,39 @@ class FormSelectionViewModel : ViewModel() {
         loadForms()
     }
 
-    private fun loadForms() {
+    fun loadForms() {
         viewModelScope.launch {
-            uiState = uiState.copy(
-                isLoading = true,
-                errorMessage = null
-            )
-
             try {
+                uiState = uiState.copy(
+                    isLoading = true,
+                    errorMessage = null
+                )
+
                 val forms = RealFormRepository.getForms()
 
                 uiState = uiState.copy(
-                    forms = forms,
                     isLoading = false,
+                    forms = forms,
                     errorMessage = null
                 )
-            } catch (e: Exception) {
+            } catch (ex: Exception) {
                 uiState = uiState.copy(
                     isLoading = false,
-                    errorMessage = "Could not load forms. Please check your connection."
+                    errorMessage = ex.message ?: "Could not load forms."
                 )
             }
         }
+    }
+
+    fun updateSearchQuery(value: String) {
+        uiState = uiState.copy(
+            searchQuery = value
+        )
+    }
+
+    fun updateShowOnlyActive(value: Boolean) {
+        uiState = uiState.copy(
+            showOnlyActive = value
+        )
     }
 }
