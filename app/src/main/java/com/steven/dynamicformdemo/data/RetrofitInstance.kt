@@ -6,10 +6,11 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
+import com.steven.dynamicformdemo.BuildConfig
 
 object RetrofitInstance {
 
-    const val BASE_URL = "http://192.168.100.14:5054/"
+    val BASE_URL = BuildConfig.API_BASE_URL
 
     private val json = Json {
         ignoreUnknownKeys = true

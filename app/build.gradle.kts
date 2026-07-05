@@ -44,6 +44,12 @@ android {
             "WACOM_SIGNATURE_LICENSE",
             "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
         )
+        buildConfigField(
+            "String",
+            "API_BASE_URL",
+            "\"${localProperties.getProperty("API_BASE_URL", "http://10.0.2.2:5054/").escapeForBuildConfig()}\""
+        )
+
     }
 
     buildTypes {
