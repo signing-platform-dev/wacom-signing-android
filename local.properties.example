@@ -1,0 +1,14 @@
+# Copy this file to local.properties and fill in your values.
+# local.properties is git-ignored — never commit it.
+
+# Android SDK path (set automatically by Android Studio)
+sdk.dir=/path/to/your/android/sdk
+
+# Signing Platform API base URL
+# For emulator: http://10.0.2.2:5054/
+# For physical device on same network: http://192.168.x.x:5054/
+# For production: https://signplatform.duckdns.org/
+API_BASE_URL=https://signplatform.duckdns.org/
+
+# Wacom tablet signature SDK licence key (obtain from Wacom developer portal)
+WACOM_SIGNATURE_LICENSE=
