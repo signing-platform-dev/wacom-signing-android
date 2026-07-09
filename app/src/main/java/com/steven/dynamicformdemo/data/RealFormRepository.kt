@@ -57,12 +57,14 @@ object RealFormRepository {
 
     suspend fun login(
         username: String,
-        password: String
+        password: String,
+        tenantSlug: String
     ): LoginResponse {
         val response = RetrofitInstance.api.login(
             LoginRequest(
                 username = username,
-                password = password
+                password = password,
+                tenantSlug = tenantSlug
             )
         )
 

@@ -9,7 +9,6 @@ import retrofit2.Retrofit
 import com.steven.dynamicformdemo.BuildConfig
 
 object RetrofitInstance {
-
     val BASE_URL = BuildConfig.API_BASE_URL
 
     private val json = Json {
@@ -21,16 +20,13 @@ object RetrofitInstance {
             .addInterceptor { chain ->
                 val originalRequest = chain.request()
                 val requestBuilder = originalRequest.newBuilder()
-
                 val token = AuthSessionManager.getToken()
-
                 if (!token.isNullOrBlank()) {
                     requestBuilder.addHeader(
                         "Authorization",
                         "Bearer $token"
                     )
                 }
-
                 chain.proceed(requestBuilder.build())
             }
             .build()

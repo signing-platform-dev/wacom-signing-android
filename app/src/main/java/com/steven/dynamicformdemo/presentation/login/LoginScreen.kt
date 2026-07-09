@@ -43,6 +43,7 @@ import retrofit2.HttpException
 fun LoginScreen(
     onLoginSuccess: () -> Unit
 ) {
+    var tenantSlug by rememberSaveable { mutableStateOf("platform-default") }
     var username by rememberSaveable { mutableStateOf("field") }
     var password by rememberSaveable { mutableStateOf("field123") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -102,6 +103,18 @@ fun LoginScreen(
                         }
 
                         OutlinedTextField(
+                            value = tenantSlug,
+                            onValueChange = { tenantSlug = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Organisation") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.None
+                            ),
+                            enabled = !isSubmitting
+                        )
+
+                        OutlinedTextField(
                             value = username,
                             onValueChange = { username = it },
                             modifier = Modifier.fillMaxWidth(),
@@ -137,13 +150,19 @@ fun LoginScreen(
                                     return@Button
                                 }
 
+                                if (tenantSlug.isBlank()) {
+                                    errorMessage = "Organisation is required."
+                                    return@Button
+                                }
+
                                 coroutineScope.launch {
                                     try {
                                         isSubmitting = true
 
                                         val response = RealFormRepository.login(
                                             username = username.trim(),
-                                            password = password
+                                            password = password,
+                                            tenantSlug = tenantSlug.trim()
                                         )
 
                                         AuthSessionManager.saveSession(response)
