@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.auth.AuthSessionManager
@@ -372,14 +373,14 @@ fun FormCard(
                 Text(
                     text = form.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color(0xFF202124), // SigningCard is always white; don't use theme colors that flip in dark mode
                     fontWeight = FontWeight.Black
                 )
 
                 Text(
                     text = "Form ID: ${form.formId}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF5B6472)
                 )
             }
 

@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.BuildConfig
@@ -277,7 +278,7 @@ private fun DisabledSettingsRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+        color = Color(0xFFF0F3F7) // fixed light gray; parent SigningCard is always white regardless of theme
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -289,7 +290,7 @@ private fun DisabledSettingsRow(
                     .weight(0.70f)
                     .then(Modifier),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(0xFF5B6472), // nested inside always-white SigningCard; avoid theme colors that flip in dark mode
                 fontWeight = FontWeight.SemiBold
             )
 
@@ -297,7 +298,7 @@ private fun DisabledSettingsRow(
                 text = value,
                 modifier = Modifier.weight(0.30f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color(0xFF5B6472)
             )
         }
     }

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -258,14 +259,14 @@ private fun DraftCard(
                 Text(
                     text = draft.formTitle,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color(0xFF202124), // SigningCard is always white; don't use theme colors that flip in dark mode
                     fontWeight = FontWeight.Black
                 )
 
                 Text(
                     text = "Draft ID: ${shortId(draft.draftId)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF5B6472)
                 )
             }
 

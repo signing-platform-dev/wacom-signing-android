@@ -29,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +81,26 @@ private val CalmWarningText = Color(0xFF243B63)
 
 private val CalmErrorSoft = Color(0xFFFCF2F1)
 private val CalmErrorText = Color(0xFF7F1D1D)
+
+/*
+    All the Cards on this screen use a hardcoded white background (CalmCardBackground)
+    regardless of light/dark system theme. But OutlinedTextField's default text/label
+    colors come from MaterialTheme.colorScheme, which DOES flip for dark mode — meaning
+    on a device in system dark mode, typed text becomes near-white on a white card
+    (unreadable/washed out). This pins the field colors explicitly so they always look
+    right against our hardcoded white cards, independent of system theme.
+*/
+@Composable
+private fun signingTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = CalmMainText,
+    unfocusedTextColor = CalmMainText,
+    disabledTextColor = CalmMutedText,
+    focusedBorderColor = CalmPrimary,
+    unfocusedBorderColor = CalmCardBorder,
+    focusedLabelColor = CalmPrimaryDark,
+    unfocusedLabelColor = CalmSecondaryText,
+    cursorColor = CalmPrimaryDark
+)
 
 @Composable
 fun DynamicFormScreen(
@@ -780,6 +801,7 @@ fun RenderField(
                         )
                     }
                 },
+                colors = signingTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -806,6 +828,7 @@ fun RenderField(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number
                 ),
+                colors = signingTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -834,6 +857,7 @@ fun RenderField(
                         )
                     }
                 },
+                colors = signingTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -858,6 +882,7 @@ fun RenderField(
                     }
                 },
                 minLines = 4,
+                colors = signingTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -1011,7 +1036,10 @@ fun SimpleSelectField(
             expanded = expanded,
             onDismissRequest = {
                 expanded = false
-            }
+            },
+            containerColor = Color(0xFFFFFFFF) // menu options use hardcoded dark text below;
+            // force a white background so it stays readable
+            // regardless of system light/dark mode
         ) {
             field.options.forEach { option ->
                 DropdownMenuItem(

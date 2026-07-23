@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.data.PendingSubmissionListItem
@@ -308,20 +309,20 @@ private fun PendingSubmissionCard(
                         "Form Submission"
                     },
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color(0xFF202124), // SigningCard is always white; don't use theme colors that flip in dark mode
                     fontWeight = FontWeight.Black
                 )
 
                 Text(
                     text = "Form ID: ${submission.formId}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF5B6472)
                 )
 
                 Text(
                     text = "Local ID: ${shortId(submission.localSubmissionId)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF5B6472)
                 )
             }
 
