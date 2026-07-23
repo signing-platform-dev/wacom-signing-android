@@ -11,7 +11,9 @@ import android.util.DisplayMetrics
 import androidx.activity.result.ActivityResult
 import com.steven.dynamicformdemo.BuildConfig
 import com.wacom.signature.sdk.Hash
+import com.wacom.signature.sdk.ImageType
 import com.wacom.signature.sdk.Key
+import com.wacom.signature.sdk.Signature
 import com.wacom.signature.sdk.SignatureFormat
 import com.wacom.signature.sdk.activity.DynamicCaptureActivity
 import java.security.MessageDigest
@@ -46,6 +48,22 @@ object WacomSignatureCapture {
     private const val SIGNATURE_VERSION = 1
     private const val EVIDENCE_FORMAT = "WACOM_FSS"
     private const val IMAGE_MIME_TYPE = "image/png"
+
+    // Required "color mode" flag for renderBitmapToBase64 (mandatory — without it the SDK
+    // throws "Bad flags"; ARGB_8888 = full color + alpha channel).
+    private const val RENDER_COLOR_ARGB_8888 = 0x80000
+
+    // Render canvas size for the visible PNG preview. Kept closer to the aspect ratio of the
+    // actual capture window (roughly 1.4:1 landscape / 1:1 portrait) than a very wide 700x240,
+    // to avoid the SDK's auto-fit stretching the signature into an oversized/zoomed look.
+    private const val RENDER_WIDTH = 700
+    private const val RENDER_MIN_HEIGHT = 150
+    private const val RENDER_MAX_HEIGHT = 700
+    private const val RENDER_MARGIN = 40.0f
+
+    // Margin (in pixels) left around the signature inside the render canvas. A larger margin
+    // gives the auto-fit algorithm room to breathe instead of stretching ink edge-to-edge.
+
 
     data class CaptureResult(
         val signatureAnswer: String?,
@@ -118,7 +136,7 @@ object WacomSignatureCapture {
         return intent
     }
 
-    fun readCaptureResult(result: ActivityResult): CaptureResult {
+    fun readCaptureResult(result: ActivityResult, context: Context): CaptureResult {
         val data = result.data
 
         if (data == null) {
@@ -153,16 +171,13 @@ object WacomSignatureCapture {
             )
         }
 
-        val signatureString = data.getStringExtra(DynamicCaptureActivity.SIGNATURE_DATA)
+        // FSS format (what we request via SIGNATURE_FORMAT above) always returns a byte[] here,
+        // never a String — so we only read it as a byte array. (Previously this also called
+        // data.getStringExtra(...) on the same extra, which threw a ClassCastException every
+        // single time and just logged a harmless but noisy warning.)
         val signatureBytes = data.getByteArrayExtra(DynamicCaptureActivity.SIGNATURE_DATA)
 
-        val evidenceBytes = when {
-            signatureBytes != null -> signatureBytes
-            signatureString != null -> signatureString.toByteArray()
-            else -> null
-        }
-
-        if (evidenceBytes == null) {
+        if (signatureBytes == null) {
             return CaptureResult(
                 signatureAnswer = null,
                 errorMessage = "Signature data was empty."
@@ -170,19 +185,19 @@ object WacomSignatureCapture {
         }
 
         val evidenceBase64 = Base64.encodeToString(
-            evidenceBytes,
+            signatureBytes,
             Base64.NO_WRAP
         )
 
         /*
-            This tries to render the Wacom FSS data into a visible PNG image.
+            This renders the Wacom FSS data into a visible PNG image for the PDF.
 
-            If rendering fails because the SDK class/method is unavailable,
-            we still return the secure evidence data, so signature capture does not break.
+            If rendering fails for any reason, we still return the secure evidence data,
+            so signature capture does not break — the PDF just falls back to text.
         */
         val imageBase64 = renderSignaturePngBase64(
-            signatureBytes = signatureBytes,
-            signatureString = signatureString
+            context = context,
+            signatureBytes = signatureBytes
         )
 
         val answer = buildSignatureAnswer(
@@ -275,181 +290,58 @@ object WacomSignatureCapture {
     }
 
     private fun renderSignaturePngBase64(
+        context: Context,
         signatureBytes: ByteArray?,
-        signatureString: String?
+        signatureString: String? = null
     ): String? {
-        var sigObjClass: Class<*>? = null
-        var sigObj: Any? = null
-
         return try {
-            sigObjClass = Class.forName("com.florentis.signature.SigObj")
-            sigObj = sigObjClass.getDeclaredConstructor().newInstance()
+            val signature = Signature(context)
+            signature.setLicense(BuildConfig.WACOM_SIGNATURE_LICENSE)
 
-            val loaded = loadSignatureIntoSigObj(
-                sigObjClass = sigObjClass,
-                sigObj = sigObj,
-                signatureBytes = signatureBytes,
-                signatureString = signatureString
-            )
-
-            if (!loaded) {
-                return null
+            when {
+                signatureBytes != null -> signature.setSigData(signatureBytes)
+                !signatureString.isNullOrBlank() -> signature.setSigText(signatureString)
+                else -> return null
             }
 
-            val outputBase64Flag = getSigObjFlag(
-                sigObjClass = sigObjClass,
-                flagName = "outputBase64"
+            val nativeWidth = signature.getWidth()
+            val nativeHeight = signature.getHeight()
+
+            val renderHeight =
+                if (nativeWidth > 0 && nativeHeight > 0) {
+                    (RENDER_WIDTH.toFloat() * nativeHeight / nativeWidth)
+                        .toInt()
+                        .coerceIn(RENDER_MIN_HEIGHT, RENDER_MAX_HEIGHT)
+                } else {
+                    300
+                }
+
+            android.util.Log.d(
+                "WacomSignatureCapture",
+                "isCaptured=${signature.isCaptured()}, " +
+                        "nativeWidth=$nativeWidth, " +
+                        "nativeHeight=$nativeHeight, " +
+                        "renderHeight=$renderHeight, " +
+                        "inputBytes=${signatureBytes?.size ?: 0}"
             )
 
-            val color32Flag = getSigObjFlag(
-                sigObjClass = sigObjClass,
-                flagName = "color32BPP"
+            signature.renderBitmapToBase64(
+                RENDER_WIDTH, renderHeight,
+                ImageType.PNG,
+                2.0f,
+                0xFF000000.toInt(),   // opaque black ink (was 0x000000 — alpha 0, invisible)
+                0xFFFFFFFF.toInt(),   // opaque white background (was 0xFFFFFF — same alpha issue)
+                RENDER_MARGIN, RENDER_MARGIN,
+                RENDER_COLOR_ARGB_8888
             )
 
-            val transparentFlag = getSigObjFlag(
-                sigObjClass = sigObjClass,
-                flagName = "backgroundTransparent"
+        } catch (t: Throwable) {
+            android.util.Log.e(
+                "WacomSignatureCapture",
+                "Signature PNG rendering failed",
+                t
             )
-
-            if (outputBase64Flag == null) {
-                return null
-            }
-
-            val flags = outputBase64Flag or
-                    (color32Flag ?: 0) or
-                    (transparentFlag ?: 0)
-
-            val renderBitmapMethod = sigObjClass.getMethod(
-                "renderBitmap",
-                String::class.java,
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType,
-                String::class.java,
-                Float::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType,
-                Float::class.javaPrimitiveType,
-                Float::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType
-            )
-
-            val result = renderBitmapMethod.invoke(
-                sigObj,
-                null,
-                700,
-                240,
-                IMAGE_MIME_TYPE,
-                0.7f,
-                0x000000,
-                0xFFFFFF,
-                6.0f,
-                6.0f,
-                flags
-            )
-
-            when (result) {
-                is String -> result
-                is ByteArray -> Base64.encodeToString(result, Base64.NO_WRAP)
-                else -> null
-            }
-        } catch (_: Throwable) {
             null
-        } finally {
-            runCatching {
-                sigObjClass
-                    ?.getMethod("close")
-                    ?.invoke(sigObj)
-            }
-        }
-    }
-
-    private fun loadSignatureIntoSigObj(
-        sigObjClass: Class<*>,
-        sigObj: Any,
-        signatureBytes: ByteArray?,
-        signatureString: String?
-    ): Boolean {
-        if (signatureBytes != null) {
-            val loadedBytes = tryInvokeMethod(
-                targetClass = sigObjClass,
-                target = sigObj,
-                methodName = "sigData",
-                parameterTypes = arrayOf(ByteArray::class.java),
-                args = arrayOf(signatureBytes)
-            ) || tryInvokeMethod(
-                targetClass = sigObjClass,
-                target = sigObj,
-                methodName = "setSigData",
-                parameterTypes = arrayOf(ByteArray::class.java),
-                args = arrayOf(signatureBytes)
-            )
-
-            if (loadedBytes) {
-                return true
-            }
-        }
-
-        if (!signatureString.isNullOrBlank()) {
-            val loadedText = tryInvokeMethod(
-                targetClass = sigObjClass,
-                target = sigObj,
-                methodName = "sigText",
-                parameterTypes = arrayOf(String::class.java),
-                args = arrayOf(signatureString)
-            ) || tryInvokeMethod(
-                targetClass = sigObjClass,
-                target = sigObj,
-                methodName = "setSigText",
-                parameterTypes = arrayOf(String::class.java),
-                args = arrayOf(signatureString)
-            )
-
-            if (loadedText) {
-                return true
-            }
-        }
-
-        return false
-    }
-
-    private fun tryInvokeMethod(
-        targetClass: Class<*>,
-        target: Any,
-        methodName: String,
-        parameterTypes: Array<Class<*>>,
-        args: Array<Any?>
-    ): Boolean {
-        return try {
-            val method = targetClass.getMethod(
-                methodName,
-                *parameterTypes
-            )
-
-            method.invoke(
-                target,
-                *args
-            )
-
-            true
-        } catch (_: Throwable) {
-            false
-        }
-    }
-
-    private fun getSigObjFlag(
-        sigObjClass: Class<*>,
-        flagName: String
-    ): Int? {
-        return try {
-            sigObjClass.getField(flagName).getInt(null)
-        } catch (_: Throwable) {
-            try {
-                val field = sigObjClass.getDeclaredField(flagName)
-                field.isAccessible = true
-                field.getInt(null)
-            } catch (_: Throwable) {
-                null
-            }
         }
     }
 
