@@ -6,6 +6,7 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface FormApiService {
 
@@ -31,7 +32,9 @@ interface FormApiService {
     suspend fun getSubmissions(): List<FormSubmissionListItem>
 
     @GET("api/signing-jobs")
-    suspend fun getSigningJobs(): List<SigningJobListItem>
+    suspend fun getSigningJobs(
+        @Query("kind") kind: String = "DynamicForm"
+    ): List<SigningJobListItem>
 
     @GET("api/signing-jobs/{jobId}")
     suspend fun getSigningJob(
