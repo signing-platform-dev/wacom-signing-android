@@ -18,7 +18,15 @@ if (localPropertiesFile.exists()) {
     }
 }
 
-val wacomSignatureLicense = localProperties.getProperty("WACOM_SIGNATURE_LICENSE", "")
+fun configValue(name: String): String {
+    return localProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(name)?.trim().orEmpty()
+}
+
+val wacomSignatureLicense = configValue("WACOM_SIGNATURE_LICENSE")
+val configuredApiBaseUrl = configValue("API_BASE_URL")
+val debugApiBaseUrl = configuredApiBaseUrl.ifBlank { "http://10.0.2.2:5054/" }
+val releaseApiBaseUrl = configuredApiBaseUrl.ifBlank { "https://invalid.invalid/" }
 
 fun String.escapeForBuildConfig(): String {
     return this
@@ -38,26 +46,37 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        buildConfigField(
-            "String",
-            "WACOM_SIGNATURE_LICENSE",
-            "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
-        )
-        buildConfigField(
-            "String",
-            "API_BASE_URL",
-            "\"${localProperties.getProperty("API_BASE_URL", "http://10.0.2.2:5054/").escapeForBuildConfig()}\""
-        )
-
     }
 
     buildTypes {
+        debug {
+            buildConfigField(
+                "String",
+                "WACOM_SIGNATURE_LICENSE",
+                "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
+            )
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"${debugApiBaseUrl.escapeForBuildConfig()}\""
+            )
+        }
+
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
+            )
+            buildConfigField(
+                "String",
+                "WACOM_SIGNATURE_LICENSE",
+                "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
+            )
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"${releaseApiBaseUrl.escapeForBuildConfig()}\""
             )
         }
     }
@@ -76,6 +95,30 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+val validateReleaseConfig by tasks.registering {
+    group = "verification"
+    description = "Fail closed when Android release configuration is missing or unsafe."
+
+    doLast {
+        require(configuredApiBaseUrl.isNotBlank()) {
+            "API_BASE_URL must be configured for release builds."
+        }
+        require(configuredApiBaseUrl.startsWith("https://")) {
+            "API_BASE_URL must use HTTPS for release builds."
+        }
+        require(configuredApiBaseUrl.endsWith("/")) {
+            "API_BASE_URL must end with '/'."
+        }
+        require(wacomSignatureLicense.isNotBlank()) {
+            "WACOM_SIGNATURE_LICENSE must be configured for release builds."
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseConfig)
 }
 
 dependencies {
