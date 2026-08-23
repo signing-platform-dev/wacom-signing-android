@@ -42,7 +42,8 @@ object PendingSubmissionLocalMapper {
         return FormSubmission(
             formId = formId,
             formVersion = formVersion,
-            answers = answers
+            answers = answers,
+            jobId = jobId
         )
     }
 

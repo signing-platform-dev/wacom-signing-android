@@ -187,17 +187,10 @@ private suspend fun submitSigningJobForm(
     submission: FormSubmission
 ): SubmissionResponse {
     try {
-        val response = RealFormRepository.submitForm(submission)
-
-        RealFormRepository.updateSigningJobStatus(
+        return RealFormRepository.submitSigningJobForm(
             jobId = jobId,
-            request = UpdateSigningJobStatusRequest(
-                status = "Completed",
-                signedFileName = "submission-${response.submissionId}.pdf"
-            )
+            submission = submission.copy(jobId = jobId)
         )
-
-        return response
     } catch (ex: Exception) {
         runCatching {
             RealFormRepository.updateSigningJobStatus(
