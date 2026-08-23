@@ -7,5 +7,6 @@ import kotlinx.serialization.Serializable
 data class FormSubmission(
     val formId: String,
     val formVersion: Int,
-    val answers: Map<String, String>
+    val answers: Map<String, String>,
+    val jobId: String? = null
 )
