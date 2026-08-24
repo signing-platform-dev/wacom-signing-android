@@ -28,6 +28,17 @@ val configuredApiBaseUrl = configValue("API_BASE_URL")
 val debugApiBaseUrl = configuredApiBaseUrl.ifBlank { "http://10.0.2.2:5054/" }
 val releaseApiBaseUrl = configuredApiBaseUrl.ifBlank { "https://invalid.invalid/" }
 
+val releaseStoreFile = configValue("ANDROID_RELEASE_STORE_FILE")
+val releaseStorePassword = configValue("ANDROID_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = configValue("ANDROID_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = configValue("ANDROID_RELEASE_KEY_PASSWORD")
+val releaseSigningConfigured = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { it.isNotBlank() }
+
 fun String.escapeForBuildConfig(): String {
     return this
         .replace("\\", "\\\\")
@@ -46,6 +57,17 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (releaseSigningConfigured) {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -68,6 +90,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
             buildConfigField(
                 "String",
                 "WACOM_SIGNATURE_LICENSE",
@@ -113,6 +136,21 @@ val validateReleaseConfig by tasks.registering {
         }
         require(wacomSignatureLicense.isNotBlank()) {
             "WACOM_SIGNATURE_LICENSE must be configured for release builds."
+        }
+        require(releaseStoreFile.isNotBlank()) {
+            "ANDROID_RELEASE_STORE_FILE must be configured for release builds."
+        }
+        require(rootProject.file(releaseStoreFile).isFile) {
+            "ANDROID_RELEASE_STORE_FILE must point to an existing keystore file."
+        }
+        require(releaseStorePassword.isNotBlank()) {
+            "ANDROID_RELEASE_STORE_PASSWORD must be configured for release builds."
+        }
+        require(releaseKeyAlias.isNotBlank()) {
+            "ANDROID_RELEASE_KEY_ALIAS must be configured for release builds."
+        }
+        require(releaseKeyPassword.isNotBlank()) {
+            "ANDROID_RELEASE_KEY_PASSWORD must be configured for release builds."
         }
     }
 }
