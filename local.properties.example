@@ -12,3 +12,10 @@ API_BASE_URL=https://signplatform.duckdns.org/
 
 # Wacom tablet signature SDK licence key (obtain from Wacom developer portal)
 WACOM_SIGNATURE_LICENSE=
+
+# Commercial Android release signing identity.
+# Keep the keystore and all passwords outside Git.
+ANDROID_RELEASE_STORE_FILE=/absolute/path/to/android-release.jks
+ANDROID_RELEASE_STORE_PASSWORD=
+ANDROID_RELEASE_KEY_ALIAS=
+ANDROID_RELEASE_KEY_PASSWORD=
