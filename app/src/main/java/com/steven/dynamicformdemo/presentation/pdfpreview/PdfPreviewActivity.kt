@@ -431,14 +431,12 @@ private suspend fun loadPdfPages(
     return withContext(Dispatchers.IO) {
         val pdfBytes = downloadPdfBytes(submissionId)
 
-        val pdfFile = File(
-            context.cacheDir,
-            "submission-$submissionId.pdf"
-        )
-
-        pdfFile.writeBytes(pdfBytes)
-
-        renderPdfFileToBitmaps(pdfFile)
+        PdfPreviewCache.withTemporaryPdf(
+            cacheDirectory = context.cacheDir,
+            pdfBytes = pdfBytes
+        ) { temporaryPdf ->
+            renderPdfFileToBitmaps(temporaryPdf)
+        }
     }
 }
 
