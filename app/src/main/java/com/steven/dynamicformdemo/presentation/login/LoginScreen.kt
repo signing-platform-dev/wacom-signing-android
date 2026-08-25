@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,9 +48,9 @@ import retrofit2.HttpException
 fun LoginScreen(
     onLoginSuccess: () -> Unit
 ) {
-    var tenantSlug by rememberSaveable { mutableStateOf("platform-default") }
-    var username by rememberSaveable { mutableStateOf("field") }
-    var password by rememberSaveable { mutableStateOf("field123") }
+    var tenantSlug by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
     var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
@@ -227,13 +226,6 @@ fun LoginScreen(
                             }
                         }
 
-                        HorizontalDivider()
-
-                        Text(
-                            text = "Development login: field / field123",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
