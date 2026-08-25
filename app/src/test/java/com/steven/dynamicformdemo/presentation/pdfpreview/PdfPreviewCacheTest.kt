@@ -2,6 +2,7 @@ package com.steven.dynamicformdemo.presentation.pdfpreview
 
 import java.io.File
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -15,7 +16,7 @@ class PdfPreviewCacheTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun temporaryPdfUsesOpaqueNameAndIsDeletedAfterSuccess() {
+    fun temporaryPdfUsesDedicatedDirectoryAndIsDeletedAfterSuccess() {
         val expectedBytes = "%PDF-test".toByteArray()
         lateinit var observedFile: File
 
@@ -26,6 +27,7 @@ class PdfPreviewCacheTest {
             observedFile = temporaryPdf
 
             assertTrue(temporaryPdf.exists())
+            assertEquals(PdfPreviewCache.DIRECTORY_NAME, temporaryPdf.parentFile?.name)
             assertTrue(temporaryPdf.name.startsWith(PdfPreviewCache.TEMP_FILE_PREFIX))
             assertTrue(temporaryPdf.name.endsWith(PdfPreviewCache.TEMP_FILE_SUFFIX))
             assertFalse(temporaryPdf.name.contains("submission"))
@@ -34,7 +36,7 @@ class PdfPreviewCacheTest {
             "rendered"
         }
 
-        assertSame("rendered", result)
+        assertEquals("rendered", result)
         assertFalse(observedFile.exists())
     }
 
@@ -58,5 +60,107 @@ class PdfPreviewCacheTest {
 
         assertSame(renderingFailure, thrown)
         assertFalse(observedFile.exists())
+    }
+
+    @Test
+    fun staleSweepDeletesOnlyManagedPreviewFiles() {
+        val previewDirectory = File(
+            temporaryFolder.root,
+            PdfPreviewCache.DIRECTORY_NAME
+        ).apply {
+            assertTrue(mkdirs())
+        }
+        val stalePreview = File(
+            previewDirectory,
+            PdfPreviewCache.TEMP_FILE_PREFIX + "orphan" + PdfPreviewCache.TEMP_FILE_SUFFIX
+        ).apply {
+            writeText("sensitive PDF bytes")
+        }
+        val unrelatedPreviewDirectoryFile = File(
+            previewDirectory,
+            "keep.txt"
+        ).apply {
+            writeText("unrelated")
+        }
+        val unrelatedCacheFile = File(
+            temporaryFolder.root,
+            PdfPreviewCache.TEMP_FILE_PREFIX + "outside" + PdfPreviewCache.TEMP_FILE_SUFFIX
+        ).apply {
+            writeText("unrelated")
+        }
+
+        PdfPreviewCache.cleanupStalePreviews(temporaryFolder.root)
+
+        assertFalse(stalePreview.exists())
+        assertTrue(unrelatedPreviewDirectoryFile.exists())
+        assertTrue(unrelatedCacheFile.exists())
+    }
+
+    @Test
+    fun deletionIsAttemptedWhenTruncationFails() {
+        val truncationFailure = IllegalStateException("truncate failed")
+        var truncateAttempted = false
+        var deleteAttempted = false
+        lateinit var observedFile: File
+
+        val fileOperations = object : PdfPreviewFileOperations {
+            override fun truncate(file: File) {
+                truncateAttempted = true
+                throw truncationFailure
+            }
+
+            override fun delete(file: File): Boolean {
+                deleteAttempted = true
+                return file.delete()
+            }
+        }
+
+        val result = PdfPreviewCache.withTemporaryPdf(
+            cacheDirectory = temporaryFolder.root,
+            pdfBytes = "%PDF-test".toByteArray(),
+            fileOperations = fileOperations
+        ) { temporaryPdf ->
+            observedFile = temporaryPdf
+            "rendered"
+        }
+
+        assertEquals("rendered", result)
+        assertTrue(truncateAttempted)
+        assertTrue(deleteAttempted)
+        assertFalse(observedFile.exists())
+    }
+
+    @Test
+    fun cleanupFailuresAreSuppressedOntoRenderingFailure() {
+        val renderingFailure = IllegalStateException("rendering failed")
+        val truncationFailure = IllegalStateException("truncate failed")
+        val deletionFailure = IllegalStateException("delete failed")
+
+        val fileOperations = object : PdfPreviewFileOperations {
+            override fun truncate(file: File) {
+                throw truncationFailure
+            }
+
+            override fun delete(file: File): Boolean {
+                throw deletionFailure
+            }
+        }
+
+        val thrown = try {
+            PdfPreviewCache.withTemporaryPdf(
+                cacheDirectory = temporaryFolder.root,
+                pdfBytes = "%PDF-test".toByteArray(),
+                fileOperations = fileOperations
+            ) {
+                throw renderingFailure
+            }
+            null
+        } catch (failure: Throwable) {
+            failure
+        }
+
+        assertSame(renderingFailure, thrown)
+        assertSame(deletionFailure, thrown?.suppressed?.single())
+        assertSame(truncationFailure, deletionFailure.suppressed.single())
     }
 }
