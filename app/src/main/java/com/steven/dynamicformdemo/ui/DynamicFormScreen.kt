@@ -257,17 +257,6 @@ fun DynamicFormScreen(
             submitError = ""
             draftMessage = ""
 
-            // --- TEMPORARY DEBUG: view the raw rendered PNG directly ---
-            val imgBase64 = WacomSignatureCapture.extractVisibleSignaturePngBase64(captureResult.signatureAnswer)
-            if (imgBase64 != null) {
-                val bytes = android.util.Base64.decode(imgBase64, android.util.Base64.NO_WRAP)
-                val debugFile = java.io.File(context.getExternalFilesDir(null), "signature_debug.png")
-                debugFile.writeBytes(bytes)
-                android.util.Log.d("SigDebug", "Saved ${bytes.size} bytes to ${debugFile.absolutePath}")
-            } else {
-                android.util.Log.d("SigDebug", "imageBase64 was null — render produced nothing")
-            }
-            // --- END TEMPORARY DEBUG ---
         }
     }
 
