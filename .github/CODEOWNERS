@@ -1,0 +1,8 @@
+# Stage 0 temporary ownership
+# Add an independent organization team before enforcing required CODEOWNERS review.
+* @matetcho-steven
+/app/ @matetcho-steven
+/gradle/ @matetcho-steven
+/.github/ @matetcho-steven
+/build.gradle.kts @matetcho-steven
+/settings.gradle.kts @matetcho-steven
