@@ -38,6 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           login_file="app/src/main/java/com/steven/dynamicformdemo/presentation/login/LoginScreen.kt"
+          wacom_file="app/src/main/java/com/steven/dynamicformdemo/wacom/WacomSignatureCapture.kt"
+          pdf_preview_file="app/src/main/java/com/steven/dynamicformdemo/presentation/pdfpreview/PdfPreviewActivity.kt"
 
           if grep -nE 'var (tenantSlug|username|password) by rememberSaveable \{ mutableStateOf\("[^"]+"\) \}' "$login_file"; then
             echo "Login inputs must not contain embedded defaults."
@@ -46,6 +48,16 @@ jobs:
 
           if grep -RInE 'Development login|signature_debug\.png|SigDebug' app/src/main; then
             echo "Production source contains a forbidden development credential hint or signature debug export."
+            exit 1
+          fi
+
+          if grep -nE 'android\\.util\\.Log\\.[divew]\\(' "$wacom_file"; then
+            echo "Wacom signature capture must not emit production diagnostics."
+            exit 1
+          fi
+
+          if grep -nF 'submission-$submissionId.pdf' "$pdf_preview_file"; then
+            echo "PDF previews must not use predictable submission-derived cache names."
             exit 1
           fi
 
