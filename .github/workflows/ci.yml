@@ -33,11 +33,17 @@ jobs:
       - name: Validate wrapper
         uses: gradle/actions/wrapper-validation@v4
 
-
       - name: Reject embedded credentials and signature debug exports
         shell: bash
         run: |
           set -euo pipefail
+          login_file="app/src/main/java/com/steven/dynamicformdemo/presentation/login/LoginScreen.kt"
+
+          if grep -nE 'var (tenantSlug|username|password) by rememberSaveable \{ mutableStateOf\("[^"]+"\) \}' "$login_file"; then
+            echo "Login inputs must not contain embedded defaults."
+            exit 1
+          fi
+
           if grep -RInE 'Development login|signature_debug\.png|SigDebug' app/src/main; then
             echo "Production source contains a forbidden development credential hint or signature debug export."
             exit 1
