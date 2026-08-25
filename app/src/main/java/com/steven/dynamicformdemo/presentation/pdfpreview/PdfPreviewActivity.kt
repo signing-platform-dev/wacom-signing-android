@@ -7,6 +7,7 @@ import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -76,6 +77,8 @@ class PdfPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        PdfPreviewCache.cleanupStalePreviews(cacheDir)
         AuthSessionManager.initialize(applicationContext)
 
         val submissionId = intent.getStringExtra(EXTRA_SUBMISSION_ID).orEmpty()
@@ -431,14 +434,12 @@ private suspend fun loadPdfPages(
     return withContext(Dispatchers.IO) {
         val pdfBytes = downloadPdfBytes(submissionId)
 
-        val pdfFile = File(
-            context.cacheDir,
-            "submission-$submissionId.pdf"
-        )
-
-        pdfFile.writeBytes(pdfBytes)
-
-        renderPdfFileToBitmaps(pdfFile)
+        PdfPreviewCache.withTemporaryPdf(
+            cacheDirectory = context.cacheDir,
+            pdfBytes = pdfBytes
+        ) { temporaryPdf ->
+            renderPdfFileToBitmaps(temporaryPdf)
+        }
     }
 }
 
