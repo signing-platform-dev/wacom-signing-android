@@ -33,13 +33,15 @@ jobs:
       - name: Validate wrapper
         uses: gradle/actions/wrapper-validation@v4
 
-      - name: Reject embedded credentials and signature debug exports
+      - name: Reject embedded credentials and transient signing artifacts
         shell: bash
         run: |
           set -euo pipefail
           login_file="app/src/main/java/com/steven/dynamicformdemo/presentation/login/LoginScreen.kt"
-          wacom_file="app/src/main/java/com/steven/dynamicformdemo/wacom/WacomSignatureCapture.kt"
-          pdf_preview_file="app/src/main/java/com/steven/dynamicformdemo/presentation/pdfpreview/PdfPreviewActivity.kt"
+          main_activity_file="app/src/main/java/com/steven/dynamicformdemo/MainActivity.kt"
+          wacom_dir="app/src/main/java/com/steven/dynamicformdemo/wacom"
+          pdf_preview_dir="app/src/main/java/com/steven/dynamicformdemo/presentation/pdfpreview"
+          pdf_preview_file="$pdf_preview_dir/PdfPreviewActivity.kt"
 
           if grep -nE 'var (tenantSlug|username|password) by rememberSaveable \{ mutableStateOf\("[^"]+"\) \}' "$login_file"; then
             echo "Login inputs must not contain embedded defaults."
@@ -51,15 +53,30 @@ jobs:
             exit 1
           fi
 
-          if grep -nE 'android\.util\.Log\.[divew]\(' "$wacom_file"; then
+          if grep -RInE '((android\.util\.)?Log\.[divew]|Timber\.[divew]|println)\(' "$wacom_dir"; then
             echo "Wacom signature capture must not emit production diagnostics."
             exit 1
           fi
 
-          if grep -nF 'submission-$submissionId.pdf' "$pdf_preview_file"; then
-            echo "PDF previews must not use predictable submission-derived cache names."
+          if grep -RInE '(submission(Id)?|\$\{?submissionId\}?)[^[:space:]]*\.pdf' "$pdf_preview_dir"; then
+            echo "PDF previews must not use submission-derived cache names."
             exit 1
           fi
+
+          grep -qF 'PdfPreviewCache.withTemporaryPdf(' "$pdf_preview_file" || {
+            echo "PDF preview rendering must use the bounded preview cache helper."
+            exit 1
+          }
+
+          grep -qF 'WindowManager.LayoutParams.FLAG_SECURE' "$pdf_preview_file" || {
+            echo "PDF preview activity must block screenshots and Recents capture."
+            exit 1
+          }
+
+          grep -qF 'PdfPreviewCache.cleanupStalePreviews(cacheDir)' "$main_activity_file" || {
+            echo "Application startup must sweep managed stale PDF previews."
+            exit 1
+          }
 
       - name: Test, lint, and assemble debug APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
