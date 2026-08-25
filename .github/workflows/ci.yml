@@ -51,7 +51,7 @@ jobs:
             exit 1
           fi
 
-          if grep -nE 'android\\.util\\.Log\\.[divew]\\(' "$wacom_file"; then
+          if grep -nE 'android\.util\.Log\.[divew]\(' "$wacom_file"; then
             echo "Wacom signature capture must not emit production diagnostics."
             exit 1
           fi
