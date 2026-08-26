@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -41,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
 import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
 
 private val CalmPrimary = Color(0xFF4F7FAB)
@@ -76,14 +74,9 @@ fun FormPreviewScreen(
         !submission.answers[field.id].isNullOrBlank()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CalmPageBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    SigningAdaptiveScrollableScreen(
+        modifier = Modifier.background(CalmPageBackground)
+    ) { _ ->
         OutlinedButton(
             onClick = onBackToEdit,
             enabled = !isSubmitting,
@@ -384,9 +377,9 @@ private fun SignaturePreviewNotice(
         ) {
             Text(
                 text = if (imageBitmap != null) {
-                    "Wacom signature captured with visible image"
+                    "Signature captured with preview"
                 } else {
-                    "Wacom signature captured securely"
+                    "Signature captured"
                 },
                 color = CalmPrimaryDark,
                 style = MaterialTheme.typography.titleSmall,
@@ -418,7 +411,7 @@ private fun SignaturePreviewNotice(
                 }
             } else {
                 Text(
-                    text = "The secure Wacom signature data is stored. The visible PNG image was not generated yet.",
+                    text = "Signature data was captured. A visible preview is not available on this screen.",
                     color = CalmSecondaryText,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -457,7 +450,7 @@ private fun FinalConfirmationCard(
             )
 
             Text(
-                text = "After confirmation, the form will be submitted to the backend and a PDF record can be generated.",
+                text = "After confirmation, the app will try to submit this form to the backend. If the backend is unavailable, the submission may be saved on this tablet for later sync. A server PDF is available after successful server submission or sync.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = CalmSecondaryText
             )
