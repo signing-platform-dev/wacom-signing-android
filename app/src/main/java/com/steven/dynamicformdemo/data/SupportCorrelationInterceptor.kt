@@ -46,7 +46,9 @@ class SupportCorrelationInterceptor : Interceptor {
             }
 
             return value.all { character ->
-                character.isLetterOrDigit() ||
+                character in 'A'..'Z' ||
+                    character in 'a'..'z' ||
+                    character in '0'..'9' ||
                     character == '.' ||
                     character == '_' ||
                     character == '-' ||
