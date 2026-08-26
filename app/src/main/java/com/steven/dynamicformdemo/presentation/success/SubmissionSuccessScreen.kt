@@ -4,12 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -21,12 +20,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.data.SubmissionResponse
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningLayout
+import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
+import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 import com.steven.dynamicformdemo.presentation.pdfpreview.PdfPreviewActivity
 import com.steven.dynamicformdemo.presentation.submissionhistory.SubmissionHistoryActivity
-import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun SubmissionSuccessScreen(
@@ -52,13 +56,10 @@ fun SubmissionSuccessScreen(
         context.startActivity(intent)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    SigningAdaptiveScrollableScreen(
+        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        maxContentWidth = SigningLayout.MaxLoginWidth
+    ) { isExpanded ->
         SuccessHeader()
 
         Card(
@@ -70,11 +71,9 @@ fun SubmissionSuccessScreen(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                AssistChip(
-                    onClick = {},
-                    label = {
-                        Text(response.status)
-                    }
+                SigningStatusPill(
+                    text = response.status.ifBlank { "Submitted" },
+                    tone = SigningStatusTone.Success
                 )
 
                 Text(
@@ -92,37 +91,45 @@ fun SubmissionSuccessScreen(
                     fontWeight = FontWeight.SemiBold
                 )
 
-                Text(
-                    text = response.submissionId,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                SelectionContainer {
+                    Text(
+                        text = response.submissionId,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
 
-        Button(
-            onClick = {
-                openSubmissionPdfInsideApp()
+        SigningAdaptivePair(
+            isExpanded = isExpanded,
+            first = {
+                Button(
+                    onClick = {
+                        openSubmissionPdfInsideApp()
+                    },
+                    enabled = response.submissionId.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "View This PDF",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             },
-            enabled = response.submissionId.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "View This PDF",
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        OutlinedButton(
-            onClick = {
-                openSubmissionHistory()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "View Submission History",
-                fontWeight = FontWeight.Bold
-            )
-        }
+            second = {
+                OutlinedButton(
+                    onClick = {
+                        openSubmissionHistory()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "View Submission History",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        )
 
         OutlinedButton(
             onClick = onBackToForms,
