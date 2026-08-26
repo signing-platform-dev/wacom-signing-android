@@ -49,5 +49,8 @@ jobs:
             exit 1
           fi
 
+      - name: Check Stage 7 physical acceptance helper syntax
+        run: bash -n scripts/stage7-android-ui-acceptance.sh
+
       - name: Test, lint, and assemble debug APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
