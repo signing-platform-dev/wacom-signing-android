@@ -1,13 +1,11 @@
 package com.steven.dynamicformdemo.presentation.drafts
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.steven.dynamicformdemo.data.FormDraftListItem
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveLazyScreen
 import com.steven.dynamicformdemo.presentation.common.SigningCard
 import com.steven.dynamicformdemo.presentation.common.SigningDivider
 import com.steven.dynamicformdemo.presentation.common.SigningEmptyStateCard
@@ -42,13 +41,9 @@ fun DraftsScreen(
 ) {
     val uiState = viewModel.uiState
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(SigningSpacing.ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(SigningSpacing.SectionGap)
-    ) {
+    SigningAdaptiveLazyScreen(
+        modifier = Modifier.background(MaterialTheme.colorScheme.background)
+    ) { isExpanded ->
         item {
             SigningHeaderCard(
                 label = "Offline Work",
@@ -112,21 +107,55 @@ fun DraftsScreen(
             }
         }
 
-        items(
-            items = uiState.filteredDrafts,
-            key = { draft ->
-                draft.draftId
-            }
-        ) { draft ->
-            DraftCard(
-                draft = draft,
-                onResumeDraft = {
-                    onResumeDraft(draft.draftId)
-                },
-                onDeleteDraft = {
-                    viewModel.deleteDraft(draft.draftId)
+        if (isExpanded) {
+            items(
+                items = uiState.filteredDrafts.chunked(2),
+                key = { row -> row.first().draftId }
+            ) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SigningSpacing.SectionGap)
+                ) {
+                    row.forEach { draft ->
+                        Box(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            DraftCard(
+                                draft = draft,
+                                onResumeDraft = {
+                                    onResumeDraft(draft.draftId)
+                                },
+                                onDeleteDraft = {
+                                    viewModel.deleteDraft(draft.draftId)
+                                }
+                            )
+                        }
+                    }
+
+                    if (row.size == 1) {
+                        Spacer(
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-            )
+            }
+        } else {
+            items(
+                items = uiState.filteredDrafts,
+                key = { draft ->
+                    draft.draftId
+                }
+            ) { draft ->
+                DraftCard(
+                    draft = draft,
+                    onResumeDraft = {
+                        onResumeDraft(draft.draftId)
+                    },
+                    onDeleteDraft = {
+                        viewModel.deleteDraft(draft.draftId)
+                    }
+                )
+            }
         }
     }
 }
@@ -259,7 +288,7 @@ private fun DraftCard(
                 Text(
                     text = draft.formTitle,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF202124), // SigningCard is always white; don't use theme colors that flip in dark mode
+                    color = Color(0xFF202124),
                     fontWeight = FontWeight.Black
                 )
 
