@@ -22,7 +22,7 @@ import com.steven.dynamicformdemo.data.local.entities.SigningJobEntity
         PendingSubmissionEntity::class,
         FormDraftEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -55,7 +55,7 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
-                        .addMigrations(MIGRATION_1_2)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                         .build()
 
                     INSTANCE = newInstance
@@ -98,6 +98,19 @@ abstract class AppDatabase : RoomDatabase() {
                     CREATE INDEX IF NOT EXISTS `index_form_drafts_updatedAtUtc`
                     ON `form_drafts` (`updatedAtUtc`)
                     """.trimIndent()
+                )
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
+                // Preserve the exact optional Stage-3 client assertion payload
+                // for offline retries. Existing rows become legacy/no-context
+                // rows and are not retroactively upgraded with invented facts.
+                db.execSQL(
+                    "ALTER TABLE `pending_submissions` ADD COLUMN `evidenceJson` TEXT"
                 )
             }
         }
