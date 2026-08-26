@@ -316,15 +316,6 @@ object WacomSignatureCapture {
                     300
                 }
 
-            android.util.Log.d(
-                "WacomSignatureCapture",
-                "isCaptured=${signature.isCaptured()}, " +
-                        "nativeWidth=$nativeWidth, " +
-                        "nativeHeight=$nativeHeight, " +
-                        "renderHeight=$renderHeight, " +
-                        "inputBytes=${signatureBytes?.size ?: 0}"
-            )
-
             signature.renderBitmapToBase64(
                 RENDER_WIDTH, renderHeight,
                 ImageType.PNG,
@@ -335,12 +326,7 @@ object WacomSignatureCapture {
                 RENDER_COLOR_ARGB_8888
             )
 
-        } catch (t: Throwable) {
-            android.util.Log.e(
-                "WacomSignatureCapture",
-                "Signature PNG rendering failed",
-                t
-            )
+        } catch (_: Throwable) {
             null
         }
     }
