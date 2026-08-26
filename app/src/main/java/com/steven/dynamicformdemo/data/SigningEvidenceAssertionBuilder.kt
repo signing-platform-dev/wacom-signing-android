@@ -11,6 +11,13 @@ import java.util.Base64
  */
 object SigningEvidenceAssertionBuilder {
 
+    fun attachIfAbsent(submission: FormSubmission): FormSubmission {
+        if (submission.evidence != null) return submission
+        return submission.copy(
+            evidence = fromAnswers(submission.answers)
+        )
+    }
+
     fun fromAnswers(answers: Map<String, String>): SigningEvidenceAssertion? {
         val captures = answers.entries.mapNotNull { entry ->
             val payload = WacomSignatureCapture.parseSignatureAnswer(entry.value)
