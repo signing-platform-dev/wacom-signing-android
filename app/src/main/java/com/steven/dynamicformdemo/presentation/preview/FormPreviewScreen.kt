@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +37,8 @@ import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
+import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
 
 private val CalmPrimary = Color(0xFF4F7FAB)
@@ -48,14 +48,10 @@ private val CalmPrimarySoft = Color(0xFFEAF2FA)
 private val CalmPageBackground = Color(0xFFF7F9FC)
 private val CalmCardBackground = Color(0xFFFFFFFF)
 private val CalmCardBorder = Color(0xFFE1E6ED)
-private val CalmSoftGray = Color(0xFFF0F3F7)
 
 private val CalmMainText = Color(0xFF202124)
 private val CalmSecondaryText = Color(0xFF5B6472)
 private val CalmMutedText = Color(0xFF737B88)
-
-private val CalmSuccessSoft = Color(0xFFF2F8F5)
-private val CalmSuccessText = Color(0xFF14532D)
 
 private val CalmErrorSoft = Color(0xFFFCF2F1)
 private val CalmErrorText = Color(0xFF7F1D1D)
@@ -150,19 +146,9 @@ private fun PreviewHeader(
             modifier = Modifier.padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            AssistChip(
-                onClick = {},
-                label = {
-                    Text("Review Mode")
-                },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = Color.White.copy(alpha = 0.14f),
-                    labelColor = Color.White
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.22f)
-                )
+            SigningStatusPill(
+                text = "Review Mode",
+                tone = SigningStatusTone.Info
             )
 
             Text(
@@ -298,31 +284,14 @@ fun PreviewAnswerCard(
                     )
                 }
 
-                AssistChip(
-                    onClick = {},
-                    label = {
-                        Text(if (hasAnswer) "Done" else "Empty")
+                SigningStatusPill(
+                    text = if (hasAnswer) "Done" else "Empty",
+                    tone = if (hasAnswer) {
+                        SigningStatusTone.Success
+                    } else {
+                        SigningStatusTone.Neutral
                     },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = if (hasAnswer) {
-                            CalmSuccessSoft
-                        } else {
-                            CalmSoftGray
-                        },
-                        labelColor = if (hasAnswer) {
-                            CalmSuccessText
-                        } else {
-                            CalmSecondaryText
-                        }
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (hasAnswer) {
-                            CalmSuccessText.copy(alpha = 0.16f)
-                        } else {
-                            CalmCardBorder
-                        }
-                    )
+                    compact = true
                 )
             }
 
@@ -481,6 +450,11 @@ private fun FinalConfirmationCard(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = Color.White
+                        )
+                        Text(
+                            text = "Submitting...",
+                            modifier = Modifier.padding(start = 8.dp),
+                            fontWeight = FontWeight.Bold
                         )
                     } else {
                         Text(
