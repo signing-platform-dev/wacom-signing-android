@@ -28,6 +28,7 @@ object PendingSubmissionLocalMapper {
             formId = formId,
             formVersion = formVersion,
             answersJson = json.encodeToString(answers),
+            evidenceJson = evidence?.let { json.encodeToString(it) },
             signaturePath = null,
             syncStatus = SyncStatus.PENDING,
             createdAtUtc = now,
@@ -38,12 +39,16 @@ object PendingSubmissionLocalMapper {
 
     fun PendingSubmissionEntity.toFormSubmission(): FormSubmission {
         val answers = json.decodeFromString<Map<String, String>>(answersJson)
+        val evidence = evidenceJson
+            ?.takeIf { it.isNotBlank() }
+            ?.let { json.decodeFromString<SigningEvidenceAssertion>(it) }
 
         return FormSubmission(
             formId = formId,
             formVersion = formVersion,
             answers = answers,
-            jobId = jobId
+            jobId = jobId,
+            evidence = evidence
         )
     }
 
