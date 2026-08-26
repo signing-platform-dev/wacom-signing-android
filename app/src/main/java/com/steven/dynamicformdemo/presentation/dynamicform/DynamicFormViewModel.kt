@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.data.RealFormRepository
+import com.steven.dynamicformdemo.data.SigningEvidenceAssertionBuilder
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import kotlinx.coroutines.launch
 
@@ -54,7 +55,12 @@ class DynamicFormViewModel : ViewModel() {
         )
 
         return try {
-            val response = RealFormRepository.submitForm(submission)
+            // Derive only reproducible Wacom hashes before the first network
+            // attempt. If the repository saves offline, this same evidence
+            // object is persisted and replayed rather than regenerated later.
+            val submissionWithEvidence =
+                SigningEvidenceAssertionBuilder.attachIfAbsent(submission)
+            val response = RealFormRepository.submitForm(submissionWithEvidence)
 
             uiState = uiState.copy(
                 isSubmitting = false,
