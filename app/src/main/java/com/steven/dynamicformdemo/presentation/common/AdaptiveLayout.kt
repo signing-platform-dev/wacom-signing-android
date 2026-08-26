@@ -31,6 +31,7 @@ object SigningLayout {
 fun SigningAdaptiveScrollableScreen(
     modifier: Modifier = Modifier,
     maxContentWidth: Dp = SigningLayout.MaxContentWidth,
+    contentAlignment: Alignment = Alignment.TopCenter,
     content: @Composable ColumnScope.(isExpanded: Boolean) -> Unit
 ) {
     BoxWithConstraints(
@@ -45,7 +46,7 @@ fun SigningAdaptiveScrollableScreen(
 
         Box(
             modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter
+            contentAlignment = contentAlignment
         ) {
             Column(
                 modifier = Modifier
