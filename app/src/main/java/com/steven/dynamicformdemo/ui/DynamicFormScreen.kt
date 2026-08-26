@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -52,6 +49,7 @@ import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.data.SubmissionResponse
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
 import com.steven.dynamicformdemo.presentation.preview.FormPreviewScreen
 import com.steven.dynamicformdemo.presentation.success.SubmissionSuccessScreen
 import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
@@ -270,7 +268,7 @@ fun DynamicFormScreen(
             }
 
             if (!WacomSignatureCapture.isConfigured()) {
-                submitError = "Wacom license is missing. Add it to local.properties."
+                submitError = "Signature capture is not configured on this device. Contact your administrator."
                 return
             }
 
@@ -369,14 +367,9 @@ fun DynamicFormScreen(
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CalmPageBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    SigningAdaptiveScrollableScreen(
+        modifier = Modifier.background(CalmPageBackground)
+    ) { _ ->
         OutlinedButton(
             onClick = {
                 requestLeaveForm()
@@ -596,7 +589,7 @@ private fun FormHeaderCard(
                         text = if (hasUnsavedChanges) {
                             "Unsaved Changes"
                         } else {
-                            "Secure Form"
+                            "Form"
                         }
                     )
                 },
@@ -896,7 +889,7 @@ fun RenderField(
 
         else -> {
             Text(
-                text = "Unsupported field type: ${field.type}",
+                text = "This field cannot be displayed on this device. Contact your administrator.",
                 color = CalmErrorText
             )
         }
