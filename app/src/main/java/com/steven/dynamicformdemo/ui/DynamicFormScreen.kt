@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +48,8 @@ import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
+import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 import com.steven.dynamicformdemo.presentation.preview.FormPreviewScreen
 import com.steven.dynamicformdemo.presentation.success.SubmissionSuccessScreen
 import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
@@ -73,9 +73,6 @@ private val CalmMutedText = Color(0xFF737B88)
 
 private val CalmSuccessSoft = Color(0xFFF2F8F5)
 private val CalmSuccessText = Color(0xFF14532D)
-
-private val CalmWarningSoft = Color(0xFFEAF2FA)
-private val CalmWarningText = Color(0xFF243B63)
 
 private val CalmErrorSoft = Color(0xFFFCF2F1)
 private val CalmErrorText = Color(0xFF7F1D1D)
@@ -254,7 +251,6 @@ fun DynamicFormScreen(
             errors = errors - fieldId
             submitError = ""
             draftMessage = ""
-
         }
     }
 
@@ -582,37 +578,17 @@ private fun FormHeaderCard(
             modifier = Modifier.padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            AssistChip(
-                onClick = {},
-                label = {
-                    Text(
-                        text = if (hasUnsavedChanges) {
-                            "Unsaved Changes"
-                        } else {
-                            "Form"
-                        }
-                    )
+            SigningStatusPill(
+                text = if (hasUnsavedChanges) {
+                    "Unsaved Changes"
+                } else {
+                    "Form"
                 },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = if (hasUnsavedChanges) {
-                        CalmWarningSoft
-                    } else {
-                        Color.White.copy(alpha = 0.14f)
-                    },
-                    labelColor = if (hasUnsavedChanges) {
-                        CalmWarningText
-                    } else {
-                        Color.White
-                    }
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (hasUnsavedChanges) {
-                        CalmWarningText.copy(alpha = 0.18f)
-                    } else {
-                        Color.White.copy(alpha = 0.24f)
-                    }
-                )
+                tone = if (hasUnsavedChanges) {
+                    SigningStatusTone.Warning
+                } else {
+                    SigningStatusTone.Neutral
+                }
             )
 
             Text(
