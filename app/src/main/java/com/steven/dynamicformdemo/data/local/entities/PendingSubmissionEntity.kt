@@ -12,6 +12,7 @@ data class PendingSubmissionEntity(
     val formId: String,
     val formVersion: Int,
     val answersJson: String,
+    val evidenceJson: String?,
     val signaturePath: String?,
     val syncStatus: String,
     val createdAtUtc: String,
