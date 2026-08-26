@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,6 +30,17 @@ object SigningLayout {
     val MaxLoginWidth = 640.dp
 }
 
+private fun horizontalScreenPadding(
+    availableWidth: Dp,
+    isExpanded: Boolean
+): Dp {
+    return when {
+        availableWidth >= SigningLayout.WideWidth -> 40.dp
+        isExpanded -> 28.dp
+        else -> SigningSpacing.ScreenPadding
+    }
+}
+
 @Composable
 fun SigningAdaptiveScrollableScreen(
     modifier: Modifier = Modifier,
@@ -38,11 +52,7 @@ fun SigningAdaptiveScrollableScreen(
         modifier = modifier.fillMaxSize()
     ) {
         val isExpanded = maxWidth >= SigningLayout.ExpandedWidth
-        val horizontalPadding = when {
-            maxWidth >= SigningLayout.WideWidth -> 40.dp
-            isExpanded -> 28.dp
-            else -> SigningSpacing.ScreenPadding
-        }
+        val horizontalPadding = horizontalScreenPadding(maxWidth, isExpanded)
 
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -50,8 +60,8 @@ fun SigningAdaptiveScrollableScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = maxContentWidth)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .imePadding()
                     .navigationBarsPadding()
@@ -59,6 +69,39 @@ fun SigningAdaptiveScrollableScreen(
                         horizontal = horizontalPadding,
                         vertical = SigningSpacing.ScreenPadding
                     ),
+                verticalArrangement = Arrangement.spacedBy(SigningSpacing.SectionGap)
+            ) {
+                content(isExpanded)
+            }
+        }
+    }
+}
+
+@Composable
+fun SigningAdaptiveLazyScreen(
+    modifier: Modifier = Modifier,
+    maxContentWidth: Dp = SigningLayout.MaxContentWidth,
+    content: LazyListScope.(isExpanded: Boolean) -> Unit
+) {
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize()
+    ) {
+        val isExpanded = maxWidth >= SigningLayout.ExpandedWidth
+        val horizontalPadding = horizontalScreenPadding(maxWidth, isExpanded)
+
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = maxContentWidth)
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(
+                    horizontal = horizontalPadding,
+                    vertical = SigningSpacing.ScreenPadding
+                ),
                 verticalArrangement = Arrangement.spacedBy(SigningSpacing.SectionGap)
             ) {
                 content(isExpanded)
