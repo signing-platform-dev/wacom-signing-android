@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.steven.dynamicformdemo.data.RealFormRepository
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
@@ -38,6 +39,7 @@ fun SubmissionSuccessScreen(
     onBackToForms: () -> Unit
 ) {
     val context = LocalContext.current
+    val isSavedOffline = RealFormRepository.isSavedOfflineResponse(response)
 
     fun openSubmissionPdfInsideApp() {
         val intent = PdfPreviewActivity.createIntent(
@@ -60,7 +62,9 @@ fun SubmissionSuccessScreen(
         modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         maxContentWidth = SigningLayout.MaxLoginWidth
     ) { isExpanded ->
-        SuccessHeader()
+        ReceiptHeader(
+            isSavedOffline = isSavedOffline
+        )
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -72,8 +76,16 @@ fun SubmissionSuccessScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 SigningStatusPill(
-                    text = response.status.ifBlank { "Submitted" },
-                    tone = SigningStatusTone.Success
+                    text = if (isSavedOffline) {
+                        "Saved Offline"
+                    } else {
+                        response.status.ifBlank { "Submitted" }
+                    },
+                    tone = if (isSavedOffline) {
+                        SigningStatusTone.Warning
+                    } else {
+                        SigningStatusTone.Success
+                    }
                 )
 
                 Text(
@@ -82,10 +94,22 @@ fun SubmissionSuccessScreen(
                     fontWeight = FontWeight.Bold
                 )
 
+                if (isSavedOffline) {
+                    Text(
+                        text = "This record is stored on this tablet and still needs to sync before its server PDF can be opened.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 HorizontalDivider()
 
                 Text(
-                    text = "Submission ID",
+                    text = if (isSavedOffline) {
+                        "Local Submission ID"
+                    } else {
+                        "Submission ID"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
@@ -107,11 +131,15 @@ fun SubmissionSuccessScreen(
                     onClick = {
                         openSubmissionPdfInsideApp()
                     },
-                    enabled = response.submissionId.isNotBlank(),
+                    enabled = !isSavedOffline && response.submissionId.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "View This PDF",
+                        text = if (isSavedOffline) {
+                            "PDF Available After Sync"
+                        } else {
+                            "View This PDF"
+                        },
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -141,7 +169,9 @@ fun SubmissionSuccessScreen(
 }
 
 @Composable
-private fun SuccessHeader() {
+private fun ReceiptHeader(
+    isSavedOffline: Boolean
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -163,7 +193,7 @@ private fun SuccessHeader() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "✓",
+                        text = if (isSavedOffline) "!" else "✓",
                         color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Black
@@ -175,14 +205,22 @@ private fun SuccessHeader() {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Submission Successful",
+                    text = if (isSavedOffline) {
+                        "Saved on This Tablet"
+                    } else {
+                        "Submission Successful"
+                    },
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Black
                 )
 
                 Text(
-                    text = "The form was submitted to the backend. You can now preview the generated PDF record.",
+                    text = if (isSavedOffline) {
+                        "The backend was unavailable, so this submission was saved locally for later sync."
+                    } else {
+                        "The form was submitted to the backend. You can now preview the generated PDF record."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
                 )
