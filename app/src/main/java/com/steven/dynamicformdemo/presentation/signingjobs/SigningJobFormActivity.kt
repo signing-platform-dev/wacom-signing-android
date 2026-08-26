@@ -31,6 +31,7 @@ import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.data.RealFormRepository
+import com.steven.dynamicformdemo.data.SigningEvidenceAssertionBuilder
 import com.steven.dynamicformdemo.data.SigningJobDetails
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import com.steven.dynamicformdemo.data.UpdateSigningJobStatusRequest
@@ -187,9 +188,19 @@ private suspend fun submitSigningJobForm(
     submission: FormSubmission
 ): SubmissionResponse {
     try {
+        val evidence = submission.evidence
+            ?: SigningEvidenceAssertionBuilder.fromAnswers(submission.answers)
+
+        // Freeze the evidence assertion before the repository decides whether
+        // this attempt is sent immediately or persisted for offline retry.
+        val terminalSubmission = submission.copy(
+            jobId = jobId,
+            evidence = evidence
+        )
+
         return RealFormRepository.submitSigningJobForm(
             jobId = jobId,
-            submission = submission.copy(jobId = jobId)
+            submission = terminalSubmission
         )
     } catch (ex: Exception) {
         runCatching {
