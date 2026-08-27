@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -83,7 +84,7 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private object ColorTokens {
-    val SignyBlueSoft = androidx.compose.ui.graphics.Color(0xFFDDEDF8)
+    val SignyBlueSoft = Color(0xFFDDEDF8)
 }
 
 private val EnterpriseShapes = Shapes(
