@@ -7,13 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.FormListItem
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
 import com.steven.dynamicformdemo.presentation.common.SigningCard
 import com.steven.dynamicformdemo.presentation.common.SigningDivider
 import com.steven.dynamicformdemo.presentation.common.SigningEmptyStateCard
@@ -43,7 +41,6 @@ import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
 import com.steven.dynamicformdemo.presentation.common.SigningInfoPill
 import com.steven.dynamicformdemo.presentation.common.SigningMetric
 import com.steven.dynamicformdemo.presentation.common.SigningSectionHeader
-import com.steven.dynamicformdemo.presentation.common.SigningSpacing
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 
@@ -64,16 +61,11 @@ fun FormSelectionScreen(
 ) {
     val currentUser by AuthSessionManager::currentUser
 
-    Column(
+    SigningAdaptiveScrollableScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .navigationBarsPadding()
-            .padding(SigningSpacing.ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(SigningSpacing.SectionGap)
-    ) {
+    ) { isExpanded ->
         SigningHeaderCard(
             label = currentUser?.role ?: "Mobile User",
             title = "Welcome, ${currentUser?.displayName ?: "Field Officer"}",
@@ -90,20 +82,26 @@ fun FormSelectionScreen(
             )
         )
 
-        WorkMenuCard(
-            onOpenSigningJobs = onOpenSigningJobs,
-            onOpenSubmissionHistory = onOpenSubmissionHistory,
-            onOpenPendingSync = onOpenPendingSync
-        )
-
-        FormSearchCard(
-            forms = forms,
-            searchQuery = searchQuery,
-            showOnlyActive = showOnlyActive,
-            onSearchQueryChange = onSearchQueryChange,
-            onShowOnlyActiveChange = onShowOnlyActiveChange,
-            onRefresh = onRefresh,
-            onFormSelected = onFormSelected
+        SigningAdaptivePair(
+            isExpanded = isExpanded,
+            first = {
+                WorkMenuCard(
+                    onOpenSigningJobs = onOpenSigningJobs,
+                    onOpenSubmissionHistory = onOpenSubmissionHistory,
+                    onOpenPendingSync = onOpenPendingSync
+                )
+            },
+            second = {
+                FormSearchCard(
+                    forms = forms,
+                    searchQuery = searchQuery,
+                    showOnlyActive = showOnlyActive,
+                    onSearchQueryChange = onSearchQueryChange,
+                    onShowOnlyActiveChange = onShowOnlyActiveChange,
+                    onRefresh = onRefresh,
+                    onFormSelected = onFormSelected
+                )
+            }
         )
 
         SigningSectionHeader(
@@ -116,15 +114,63 @@ fun FormSelectionScreen(
                 searchQuery = searchQuery,
                 showOnlyActive = showOnlyActive
             )
-        }
-
-        forms.forEach { form ->
-            FormCard(
-                form = form,
-                onClick = {
-                    onFormSelected(form)
-                }
+        } else {
+            FormGrid(
+                forms = forms,
+                isExpanded = isExpanded,
+                onFormSelected = onFormSelected
             )
+        }
+    }
+}
+
+@Composable
+private fun FormGrid(
+    forms: List<FormListItem>,
+    isExpanded: Boolean,
+    onFormSelected: (FormListItem) -> Unit
+) {
+    if (!isExpanded) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            forms.forEach { form ->
+                FormCard(
+                    form = form,
+                    onClick = {
+                        onFormSelected(form)
+                    }
+                )
+            }
+        }
+        return
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        forms.chunked(2).forEach { formRow ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                formRow.forEach { form ->
+                    FormCard(
+                        form = form,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            onFormSelected(form)
+                        }
+                    )
+                }
+
+                if (formRow.size == 1) {
+                    Box(
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
 }
@@ -339,11 +385,14 @@ private fun EmptySearchResultsCard(
 @Composable
 fun FormCard(
     form: FormListItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val hasCreatedDate = hasKnownDate(form.createdAtUtc)
 
-    SigningCard {
+    SigningCard(
+        modifier = modifier
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -373,7 +422,7 @@ fun FormCard(
                 Text(
                     text = form.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF202124), // SigningCard is always white; don't use theme colors that flip in dark mode
+                    color = Color(0xFF202124),
                     fontWeight = FontWeight.Black
                 )
 

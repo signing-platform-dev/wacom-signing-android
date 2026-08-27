@@ -9,85 +9,90 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
-    primary = EnterpriseBlue700,
-    onPrimary = EnterpriseWhite,
-    primaryContainer = EnterpriseBlue100,
-    onPrimaryContainer = EnterpriseBlue900,
+    primary = SignyPlum,
+    onPrimary = SignyCanvas,
+    primaryContainer = SignyLavender,
+    onPrimaryContainer = SignyPlum,
 
-    secondary = EnterpriseSlate700,
-    onSecondary = EnterpriseWhite,
-    secondaryContainer = EnterpriseSlate100,
-    onSecondaryContainer = EnterpriseSlate900,
+    secondary = SignyBlue,
+    onSecondary = SignyCanvas,
+    secondaryContainer = ColorTokens.SignyBlueSoft,
+    onSecondaryContainer = SignyBlue,
 
-    tertiary = EnterpriseGreen700,
-    onTertiary = EnterpriseWhite,
+    tertiary = SignySuccess,
+    onTertiary = SignyCanvas,
     tertiaryContainer = EnterpriseGreen100,
     onTertiaryContainer = EnterpriseGreen900,
 
-    background = EnterpriseSlate50,
-    onBackground = EnterpriseSlate950,
+    background = SignyPaper,
+    onBackground = SignyInk,
 
-    surface = EnterpriseWhite,
-    onSurface = EnterpriseSlate950,
+    surface = SignySurface,
+    onSurface = SignyInk,
 
-    surfaceVariant = EnterpriseSlate100,
-    onSurfaceVariant = EnterpriseSlate700,
+    surfaceVariant = SignyLavender,
+    onSurfaceVariant = SignyMuted,
 
-    outline = EnterpriseSlate300,
-    outlineVariant = EnterpriseSlate200,
+    outline = SignyBorder,
+    outlineVariant = Color(0xFFDED9DF),
 
-    error = EnterpriseRed700,
-    onError = EnterpriseWhite,
+    error = SignyDanger,
+    onError = SignyCanvas,
     errorContainer = EnterpriseRed100,
     onErrorContainer = EnterpriseRed900
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = EnterpriseBlue500,
-    onPrimary = EnterpriseNavy950,
-    primaryContainer = EnterpriseBlue900,
-    onPrimaryContainer = EnterpriseBlue50,
+    primary = SignyPlumSoftOnDark,
+    onPrimary = SignyNight,
+    primaryContainer = SignyPlum,
+    onPrimaryContainer = SignyLavender,
 
-    secondary = EnterpriseSlate300,
-    onSecondary = EnterpriseNavy950,
-    secondaryContainer = EnterpriseNavy800,
-    onSecondaryContainer = EnterpriseSlate100,
+    secondary = SignyCyan,
+    onSecondary = SignyNight,
+    secondaryContainer = Color(0xFF123D54),
+    onSecondaryContainer = Color(0xFFD9F6FF),
 
-    tertiary = EnterpriseGreen600,
-    onTertiary = EnterpriseWhite,
-    tertiaryContainer = EnterpriseGreen900,
-    onTertiaryContainer = EnterpriseGreen100,
+    tertiary = SignyTeal,
+    onTertiary = SignyNight,
+    tertiaryContainer = Color(0xFF0F5E43),
+    onTertiaryContainer = Color(0xFFDDF4EA),
 
-    background = EnterpriseNavy950,
-    onBackground = EnterpriseSlate100,
+    background = SignyNight,
+    onBackground = Color(0xFFF7F4F7),
 
-    surface = EnterpriseNavy900,
-    onSurface = EnterpriseSlate100,
+    surface = SignyNightSurface,
+    onSurface = Color(0xFFF7F4F7),
 
-    surfaceVariant = EnterpriseNavy800,
-    onSurfaceVariant = EnterpriseSlate300,
+    surfaceVariant = SignyNightSurface2,
+    onSurfaceVariant = SignyNightMuted,
 
-    outline = EnterpriseSlate600,
-    outlineVariant = EnterpriseSlate700,
+    outline = SignyNightBorder,
+    outlineVariant = Color(0xFF4F3152),
 
-    error = EnterpriseRed100,
-    onError = EnterpriseRed900,
-    errorContainer = EnterpriseRed900,
-    onErrorContainer = EnterpriseRed100
+    error = Color(0xFFFFA7C5),
+    onError = Color(0xFF5A102B),
+    errorContainer = Color(0xFF6D2239),
+    onErrorContainer = Color(0xFFFFD9E5)
 )
 
+private object ColorTokens {
+    val SignyBlueSoft = Color(0xFFDDEDF8)
+}
+
 private val EnterpriseShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
 )
 
 @Composable

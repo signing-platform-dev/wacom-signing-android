@@ -5,11 +5,12 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,29 +36,24 @@ import com.steven.dynamicformdemo.data.RealFormRepository
 import com.steven.dynamicformdemo.data.SigningJobDetails
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import com.steven.dynamicformdemo.data.UpdateSigningJobStatusRequest
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
 import com.steven.dynamicformdemo.ui.DynamicFormScreen
 import com.steven.dynamicformdemo.ui.theme.DynamicFormDemoTheme
 
 class SigningJobFormActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         AuthSessionManager.initialize(applicationContext)
+        RealFormRepository.initialize(applicationContext)
 
         val jobId = intent.getStringExtra(EXTRA_JOB_ID).orEmpty()
-
         setContent {
             DynamicFormDemoTheme {
                 Surface {
                     SigningJobFormRoute(
                         jobId = jobId,
-                        onFinished = {
-                            finish()
-                        },
-                        onBack = {
-                            finish()
-                        }
+                        onFinished = { finish() },
+                        onBack = { finish() }
                     )
                 }
             }
@@ -65,19 +62,14 @@ class SigningJobFormActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_JOB_ID = "job_id"
-
-        fun createIntent(
-            context: Context,
-            jobId: String
-        ): Intent {
-            return Intent(context, SigningJobFormActivity::class.java)
-                .putExtra(EXTRA_JOB_ID, jobId)
-        }
+        fun createIntent(context: Context, jobId: String): Intent =
+            Intent(context, SigningJobFormActivity::class.java).putExtra(EXTRA_JOB_ID, jobId)
     }
 }
 
 private data class SigningJobFormRouteState(
     val isLoading: Boolean = true,
+    val errorTitle: String = "",
     val errorMessage: String = "",
     val job: SigningJobDetails? = null,
     val form: FormDefinition? = null
@@ -89,56 +81,61 @@ fun SigningJobFormRoute(
     onFinished: () -> Unit,
     onBack: () -> Unit
 ) {
-    var state by remember {
-        mutableStateOf(SigningJobFormRouteState())
-    }
+    var state by remember { mutableStateOf(SigningJobFormRouteState()) }
 
     LaunchedEffect(jobId) {
         if (jobId.isBlank()) {
             state = SigningJobFormRouteState(
                 isLoading = false,
-                errorMessage = "Signing job ID is missing."
+                errorTitle = "Signing Request Missing",
+                errorMessage = "Signing request ID is missing."
             )
             return@LaunchedEffect
         }
 
         try {
-            state = SigningJobFormRouteState(
-                isLoading = true
-            )
+            state = SigningJobFormRouteState(isLoading = true)
+            var loadedJob = RealFormRepository.getSigningJob(jobId)
+            val canonicalStatus = canonicalOpenableStatus(loadedJob.status)
 
-            val loadedJob = RealFormRepository.getSigningJob(jobId)
-
-            if (loadedJob.status.equals("Completed", ignoreCase = true)) {
+            if (canonicalStatus == null) {
                 state = SigningJobFormRouteState(
                     isLoading = false,
-                    errorMessage = "This signing job has already been completed."
+                    errorTitle = "Signing Request Is Not Openable",
+                    errorMessage = terminalOrUnknownMessage(loadedJob.status)
                 )
                 return@LaunchedEffect
             }
 
-            runCatching {
+            if (canonicalStatus == "Pending") {
+                // Do not locally pretend pickup succeeded. The authoritative
+                // server transition must succeed before the form is opened.
                 RealFormRepository.updateSigningJobStatus(
                     jobId = loadedJob.jobId,
-                    request = UpdateSigningJobStatusRequest(
-                        status = "InProgress"
-                    )
+                    request = UpdateSigningJobStatusRequest(status = "InProgress")
                 )
+                loadedJob = RealFormRepository.getSigningJob(jobId)
+                if (!loadedJob.status.equals("InProgress", ignoreCase = true)) {
+                    state = SigningJobFormRouteState(
+                        isLoading = false,
+                        errorTitle = "Request State Changed",
+                        errorMessage = "The server did not confirm In Progress. Return to the request list and refresh before continuing."
+                    )
+                    return@LaunchedEffect
+                }
             }
 
             val loadedForm = RealFormRepository.getForm(loadedJob.formId)
-
             state = SigningJobFormRouteState(
                 isLoading = false,
-                job = loadedJob.copy(
-                    status = "InProgress"
-                ),
+                job = loadedJob,
                 form = loadedForm
             )
         } catch (ex: Exception) {
             state = SigningJobFormRouteState(
                 isLoading = false,
-                errorMessage = ex.message ?: "Could not open signing job."
+                errorTitle = "Could Not Open Signing Request",
+                errorMessage = ex.message ?: "The request could not be loaded or safely claimed. Refresh the request list before trying again."
             )
         }
     }
@@ -150,6 +147,7 @@ fun SigningJobFormRoute(
 
     if (state.errorMessage.isNotBlank()) {
         SigningJobErrorScreen(
+            title = state.errorTitle.ifBlank { "Could Not Open Signing Request" },
             message = state.errorMessage,
             onBack = onBack
         )
@@ -158,10 +156,10 @@ fun SigningJobFormRoute(
 
     val currentJob = state.job
     val currentForm = state.form
-
     if (currentJob == null || currentForm == null) {
         SigningJobErrorScreen(
-            message = "Signing job or form could not be loaded.",
+            title = "Signing Request Unavailable",
+            message = "The signing request or its form definition could not be loaded.",
             onBack = onBack
         )
         return
@@ -186,90 +184,80 @@ private suspend fun submitSigningJobForm(
     jobId: String,
     submission: FormSubmission
 ): SubmissionResponse {
-    try {
-        return RealFormRepository.submitSigningJobForm(
-            jobId = jobId,
-            submission = submission.copy(jobId = jobId)
-        )
-    } catch (ex: Exception) {
-        runCatching {
-            RealFormRepository.updateSigningJobStatus(
-                jobId = jobId,
-                request = UpdateSigningJobStatusRequest(
-                    status = "Failed",
-                    failureReason = ex.message ?: "Submission failed."
-                )
-            )
-        }
+    // A network/transport exception is not proof that the authoritative
+    // signing request failed. The repository submission/offline path owns
+    // retry/unknown-outcome handling; this UI must not invent a terminal
+    // Failed transition merely because the client call threw.
+    return RealFormRepository.submitSigningJobForm(
+        jobId = jobId,
+        submission = submission.copy(jobId = jobId)
+    )
+}
 
-        throw ex
+private fun canonicalOpenableStatus(status: String): String? {
+    return when {
+        status.equals("Pending", ignoreCase = true) -> "Pending"
+        status.equals("InProgress", ignoreCase = true) -> "InProgress"
+        else -> null
+    }
+}
+
+private fun terminalOrUnknownMessage(status: String): String {
+    return when {
+        status.equals("Completed", ignoreCase = true) ->
+            "This request is Completed. Terminal server records are not reopened."
+        status.equals("Failed", ignoreCase = true) ->
+            "This request is Failed. A new traceable request is required instead of retrying the terminal record."
+        status.equals("Cancelled", ignoreCase = true) ->
+            "This request is Cancelled. Terminal server records are not reopened."
+        else ->
+            "Server status '$status' is not part of the reviewed openable workflow states. Return to the list and refresh before continuing."
     }
 }
 
 @Composable
 fun SigningJobLoadingScreen() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Text(
-            text = "Opening Signing Job",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Black
-        )
-
-        CircularProgressIndicator()
-
-        Text(
-            text = "Loading job details and form definition...",
-            style = MaterialTheme.typography.bodyMedium
-        )
+    SigningAdaptiveScrollableScreen(contentAlignment = Alignment.Center) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator()
+                Text("Opening Signing Request", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+                Text("Checking the authoritative request state and loading the assigned form.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 
 @Composable
 fun SigningJobErrorScreen(
+    title: String,
     message: String,
     onBack: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Text(
-            text = "Could Not Open Signing Job",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Black
-        )
-
+    SigningAdaptiveScrollableScreen(contentAlignment = Alignment.Center) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer
-            )
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
         ) {
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.padding(16.dp)
-            )
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onErrorContainer)
+                Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
+            }
         }
 
-        Button(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Back to Signing Jobs")
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text("Back to Signing Requests")
         }
-
-        OutlinedButton(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("Close")
         }
     }

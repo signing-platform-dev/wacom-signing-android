@@ -1,10 +1,6 @@
 package com.steven.dynamicformdemo.presentation.login
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -22,9 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +37,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.RealFormRepository
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningLayout
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
@@ -59,173 +57,163 @@ fun LoginScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface
+        color = MaterialTheme.colorScheme.primary
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.primary),
+        SigningAdaptiveScrollableScreen(
+            modifier = Modifier.fillMaxSize(),
+            maxContentWidth = SigningLayout.MaxLoginWidth,
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            LoginHero()
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(30.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
             ) {
-                LoginHero()
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(30.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = "Field Officer Login",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Black
+                    Text(
+                        text = "Field Officer Login",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black
+                    )
+
+                    Text(
+                        text = "Use your mobile account to open assigned jobs, capture signatures, and submit records.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (errorMessage != null) {
+                        LoginErrorCard(
+                            message = errorMessage.orEmpty()
                         )
+                    }
 
-                        Text(
-                            text = "Use your mobile account to open assigned jobs, capture signatures, and submit records.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    OutlinedTextField(
+                        value = tenantSlug,
+                        onValueChange = { tenantSlug = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Organisation") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None
+                        ),
+                        enabled = !isSubmitting
+                    )
 
-                        if (errorMessage != null) {
-                            LoginErrorCard(
-                                message = errorMessage.orEmpty()
-                            )
-                        }
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Username") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None
+                        ),
+                        enabled = !isSubmitting
+                    )
 
-                        OutlinedTextField(
-                            value = tenantSlug,
-                            onValueChange = { tenantSlug = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Organisation") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.None
-                            ),
-                            enabled = !isSubmitting
-                        )
-
-                        OutlinedTextField(
-                            value = username,
-                            onValueChange = { username = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Username") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.None
-                            ),
-                            enabled = !isSubmitting
-                        )
-
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Password") },
-                            singleLine = true,
-                            visualTransformation = if (isPasswordVisible) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { isPasswordVisible = !isPasswordVisible }
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPasswordVisible) {
-                                            Icons.Filled.VisibilityOff
-                                        } else {
-                                            Icons.Filled.Visibility
-                                        },
-                                        contentDescription = if (isPasswordVisible) {
-                                            "Hide password"
-                                        } else {
-                                            "Show password"
-                                        }
-                                    )
-                                }
-                            },
-                            enabled = !isSubmitting
-                        )
-
-                        Button(
-                            onClick = {
-                                errorMessage = null
-
-                                if (username.isBlank()) {
-                                    errorMessage = "Username is required."
-                                    return@Button
-                                }
-
-                                if (password.isBlank()) {
-                                    errorMessage = "Password is required."
-                                    return@Button
-                                }
-
-                                if (tenantSlug.isBlank()) {
-                                    errorMessage = "Organisation is required."
-                                    return@Button
-                                }
-
-                                coroutineScope.launch {
-                                    try {
-                                        isSubmitting = true
-
-                                        val response = RealFormRepository.login(
-                                            username = username.trim(),
-                                            password = password,
-                                            tenantSlug = tenantSlug.trim()
-                                        )
-
-                                        AuthSessionManager.saveSession(response)
-                                        onLoginSuccess()
-                                    } catch (error: HttpException) {
-                                        errorMessage =
-                                            if (error.code() == 401) {
-                                                "Invalid username or password."
-                                            } else {
-                                                "Login failed. HTTP ${error.code()}."
-                                            }
-                                    } catch (error: Exception) {
-                                        errorMessage =
-                                            error.message ?: "Login failed."
-                                    } finally {
-                                        isSubmitting = false
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Password") },
+                        singleLine = true,
+                        visualTransformation = if (isPasswordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { isPasswordVisible = !isPasswordVisible }
+                            ) {
+                                Icon(
+                                    imageVector = if (isPasswordVisible) {
+                                        Icons.Filled.VisibilityOff
+                                    } else {
+                                        Icons.Filled.Visibility
+                                    },
+                                    contentDescription = if (isPasswordVisible) {
+                                        "Hide password"
+                                    } else {
+                                        "Show password"
                                     }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isSubmitting
-                        ) {
-                            if (isSubmitting) {
-                                CircularProgressIndicator(
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Text(
-                                    text = "Sign In",
-                                    fontWeight = FontWeight.Bold
                                 )
                             }
-                        }
+                        },
+                        enabled = !isSubmitting
+                    )
 
+                    Button(
+                        onClick = {
+                            errorMessage = null
+
+                            if (username.isBlank()) {
+                                errorMessage = "Username is required."
+                                return@Button
+                            }
+
+                            if (password.isBlank()) {
+                                errorMessage = "Password is required."
+                                return@Button
+                            }
+
+                            if (tenantSlug.isBlank()) {
+                                errorMessage = "Organisation is required."
+                                return@Button
+                            }
+
+                            coroutineScope.launch {
+                                try {
+                                    isSubmitting = true
+
+                                    val response = RealFormRepository.login(
+                                        username = username.trim(),
+                                        password = password,
+                                        tenantSlug = tenantSlug.trim()
+                                    )
+
+                                    AuthSessionManager.saveSession(response)
+                                    onLoginSuccess()
+                                } catch (error: HttpException) {
+                                    errorMessage =
+                                        if (error.code() == 401) {
+                                            "Invalid username or password."
+                                        } else {
+                                            "Login failed. HTTP ${error.code()}."
+                                        }
+                                } catch (error: Exception) {
+                                    errorMessage =
+                                        error.message ?: "Login failed."
+                                } finally {
+                                    isSubmitting = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isSubmitting
+                    ) {
+                        if (isSubmitting) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = "Sign In",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -235,9 +223,9 @@ fun LoginScreen(
 
 @Composable
 private fun LoginHero() {
-    Column(
+    androidx.compose.foundation.layout.Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
     ) {
         Surface(
             shape = RoundedCornerShape(26.dp),

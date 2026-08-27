@@ -9,16 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
+import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
+import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
 
 private val CalmPrimary = Color(0xFF4F7FAB)
@@ -50,14 +48,10 @@ private val CalmPrimarySoft = Color(0xFFEAF2FA)
 private val CalmPageBackground = Color(0xFFF7F9FC)
 private val CalmCardBackground = Color(0xFFFFFFFF)
 private val CalmCardBorder = Color(0xFFE1E6ED)
-private val CalmSoftGray = Color(0xFFF0F3F7)
 
 private val CalmMainText = Color(0xFF202124)
 private val CalmSecondaryText = Color(0xFF5B6472)
 private val CalmMutedText = Color(0xFF737B88)
-
-private val CalmSuccessSoft = Color(0xFFF2F8F5)
-private val CalmSuccessText = Color(0xFF14532D)
 
 private val CalmErrorSoft = Color(0xFFFCF2F1)
 private val CalmErrorText = Color(0xFF7F1D1D)
@@ -76,14 +70,9 @@ fun FormPreviewScreen(
         !submission.answers[field.id].isNullOrBlank()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CalmPageBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    SigningAdaptiveScrollableScreen(
+        modifier = Modifier.background(CalmPageBackground)
+    ) { _ ->
         OutlinedButton(
             onClick = onBackToEdit,
             enabled = !isSubmitting,
@@ -157,19 +146,9 @@ private fun PreviewHeader(
             modifier = Modifier.padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            AssistChip(
-                onClick = {},
-                label = {
-                    Text("Review Mode")
-                },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = Color.White.copy(alpha = 0.14f),
-                    labelColor = Color.White
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.22f)
-                )
+            SigningStatusPill(
+                text = "Review Mode",
+                tone = SigningStatusTone.Info
             )
 
             Text(
@@ -305,31 +284,14 @@ fun PreviewAnswerCard(
                     )
                 }
 
-                AssistChip(
-                    onClick = {},
-                    label = {
-                        Text(if (hasAnswer) "Done" else "Empty")
+                SigningStatusPill(
+                    text = if (hasAnswer) "Done" else "Empty",
+                    tone = if (hasAnswer) {
+                        SigningStatusTone.Success
+                    } else {
+                        SigningStatusTone.Neutral
                     },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = if (hasAnswer) {
-                            CalmSuccessSoft
-                        } else {
-                            CalmSoftGray
-                        },
-                        labelColor = if (hasAnswer) {
-                            CalmSuccessText
-                        } else {
-                            CalmSecondaryText
-                        }
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (hasAnswer) {
-                            CalmSuccessText.copy(alpha = 0.16f)
-                        } else {
-                            CalmCardBorder
-                        }
-                    )
+                    compact = true
                 )
             }
 
@@ -384,9 +346,9 @@ private fun SignaturePreviewNotice(
         ) {
             Text(
                 text = if (imageBitmap != null) {
-                    "Wacom signature captured with visible image"
+                    "Signature captured with preview"
                 } else {
-                    "Wacom signature captured securely"
+                    "Signature captured"
                 },
                 color = CalmPrimaryDark,
                 style = MaterialTheme.typography.titleSmall,
@@ -418,7 +380,7 @@ private fun SignaturePreviewNotice(
                 }
             } else {
                 Text(
-                    text = "The secure Wacom signature data is stored. The visible PNG image was not generated yet.",
+                    text = "Signature data was captured. A visible preview is not available on this screen.",
                     color = CalmSecondaryText,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -457,7 +419,7 @@ private fun FinalConfirmationCard(
             )
 
             Text(
-                text = "After confirmation, the form will be submitted to the backend and a PDF record can be generated.",
+                text = "After confirmation, the app will try to submit this form to the backend. If the backend is unavailable, the submission may be saved on this tablet for later sync. A server PDF is available after successful server submission or sync.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = CalmSecondaryText
             )
@@ -488,6 +450,11 @@ private fun FinalConfirmationCard(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = Color.White
+                        )
+                        Text(
+                            text = "Submitting...",
+                            modifier = Modifier.padding(start = 8.dp),
+                            fontWeight = FontWeight.Bold
                         )
                     } else {
                         Text(
