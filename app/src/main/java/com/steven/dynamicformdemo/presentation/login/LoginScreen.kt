@@ -57,7 +57,7 @@ fun LoginScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.primary
+        color = MaterialTheme.colorScheme.background
     ) {
         SigningAdaptiveScrollableScreen(
             modifier = Modifier.fillMaxSize(),
@@ -72,7 +72,11 @@ fun LoginScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
             ) {
                 androidx.compose.foundation.layout.Column(
                     modifier = Modifier
@@ -83,6 +87,7 @@ fun LoginScreen(
                     Text(
                         text = "Field Officer Login",
                         style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Black
                     )
 
@@ -229,10 +234,10 @@ private fun LoginHero() {
     ) {
         Surface(
             shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f),
+            color = MaterialTheme.colorScheme.primaryContainer,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.24f)
+                color = MaterialTheme.colorScheme.outlineVariant
             )
         ) {
             Text(
@@ -240,7 +245,7 @@ private fun LoginHero() {
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onPrimary
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
 
@@ -250,13 +255,13 @@ private fun LoginHero() {
             text = "Signing App",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.onPrimary
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Text(
             text = "Secure mobile form signing",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
