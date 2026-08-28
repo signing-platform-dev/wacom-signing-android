@@ -1,13 +1,14 @@
 package com.steven.dynamicformdemo.presentation.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -15,7 +16,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.BuildConfig
@@ -28,6 +28,8 @@ import com.steven.dynamicformdemo.presentation.common.SigningSectionHeader
 import com.steven.dynamicformdemo.presentation.common.SigningSpacing
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
+import com.steven.dynamicformdemo.ui.theme.AppThemeMode
+import com.steven.dynamicformdemo.ui.theme.ThemePreferenceManager
 
 @Composable
 fun SettingsScreen(
@@ -48,7 +50,7 @@ fun SettingsScreen(
             SigningHeaderCard(
                 label = "Device Settings",
                 title = "Settings",
-                subtitle = "View app, offline cache, sync, and backend connection information for this tablet.",
+                subtitle = "View app, appearance, offline cache, sync, and backend connection information for this tablet.",
                 metrics = listOf(
                     SigningMetric(
                         label = "App Version",
@@ -60,6 +62,10 @@ fun SettingsScreen(
                     )
                 )
             )
+        }
+
+        item {
+            AppearanceSettingsCard()
         }
 
         item {
@@ -88,6 +94,60 @@ fun SettingsScreen(
 
         item {
             FutureSettingsCard()
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSettingsCard() {
+    val currentMode = ThemePreferenceManager.currentMode
+
+    SigningCard {
+        SigningSectionHeader(
+            title = "Appearance",
+            subtitle = "Choose the tablet theme. Your choice is saved on this device."
+        )
+
+        SigningInfoRow(
+            label = "Current Theme",
+            value = if (currentMode == AppThemeMode.Dark) "Dark" else "Light"
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (currentMode == AppThemeMode.Light) {
+                Button(
+                    onClick = { ThemePreferenceManager.setMode(AppThemeMode.Light) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Light", fontWeight = FontWeight.Bold)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { ThemePreferenceManager.setMode(AppThemeMode.Light) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Light", fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (currentMode == AppThemeMode.Dark) {
+                Button(
+                    onClick = { ThemePreferenceManager.setMode(AppThemeMode.Dark) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Dark", fontWeight = FontWeight.Bold)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { ThemePreferenceManager.setMode(AppThemeMode.Dark) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Dark", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
@@ -277,20 +337,20 @@ private fun DisabledSettingsRow(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-        color = Color(0xFFF0F3F7) // fixed light gray; parent SigningCard is always white regardless of theme
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = label,
-                modifier = Modifier
-                    .weight(0.70f)
-                    .then(Modifier),
+                modifier = Modifier.weight(0.70f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF5B6472), // nested inside always-white SigningCard; avoid theme colors that flip in dark mode
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold
             )
 
@@ -298,7 +358,7 @@ private fun DisabledSettingsRow(
                 text = value,
                 modifier = Modifier.weight(0.30f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF5B6472)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
