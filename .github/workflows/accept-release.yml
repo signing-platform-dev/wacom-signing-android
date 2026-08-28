@@ -1,0 +1,110 @@
+name: Record Android Physical Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Full 40-character SHA physically tested on the approved DTH tablet
+        required: true
+        type: string
+      physical_result:
+        description: Type PASS only after completing the DTH physical acceptance checklist
+        required: true
+        type: string
+      evidence_reference:
+        description: Non-secret reference to the test record, screenshots, logs, or ticket
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  record-acceptance:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Validate physical acceptance declaration
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Physical acceptance must be recorded from main."
+            exit 1
+          fi
+          if [[ ! "${{ inputs.release_sha }}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "release_sha must be a full lowercase 40-character Git commit SHA."
+            exit 1
+          fi
+          if [[ "${{ inputs.physical_result }}" != "PASS" ]]; then
+            echo "Physical acceptance was not declared PASS."
+            exit 1
+          fi
+          if [[ -z "${{ inputs.evidence_reference }}" ]]; then
+            echo "An evidence reference is required."
+            exit 1
+          fi
+
+      - name: Require successful signed Android release for exact SHA
+        id: build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          run_id="$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow build-release.yml \
+            --commit "$RELEASE_SHA" \
+            --status success \
+            --limit 1 \
+            --json databaseId \
+            --jq '.[0].databaseId // empty')"
+          if [[ -z "$run_id" ]]; then
+            echo "No successful Build Android Release run exists for $RELEASE_SHA."
+            exit 1
+          fi
+          artifact_count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+            --jq "[.artifacts[] | select(.name == \"android-release-$RELEASE_SHA\" and .expired == false)] | length")"
+          if [[ "$artifact_count" != "1" ]]; then
+            echo "The exact signed Android artifact is missing or expired for $RELEASE_SHA."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Verify release SHA remains in main history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check main ancestry
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.release_sha }}"
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor HEAD origin/main
+
+      - name: Create acceptance record
+        shell: bash
+        run: |
+          cat > android-physical-acceptance.txt <<EOF
+          platform=android
+          release_sha=${{ inputs.release_sha }}
+          signed_build_run_id=${{ steps.build.outputs.run_id }}
+          physical_device=DTH-A116
+          result=PASS
+          evidence_reference=${{ inputs.evidence_reference }}
+          recorded_by=${{ github.actor }}
+          recorded_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          EOF
+
+      - name: Preserve physical acceptance evidence record
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-physical-acceptance-${{ inputs.release_sha }}
+          path: android-physical-acceptance.txt
+          if-no-files-found: error
+          retention-days: 90
