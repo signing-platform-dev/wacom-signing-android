@@ -17,14 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 object SigningSpacing {
-    val ScreenPadding = 20.dp
-    val SectionGap = 18.dp
-    val CardPadding = 18.dp
-    val ItemGap = 12.dp
+    val ScreenPadding = 16.dp
+    val SectionGap = 14.dp
+    val CardPadding = 14.dp
+    val ItemGap = 10.dp
 }
 
 data class SigningMetric(
@@ -47,17 +48,12 @@ fun SigningCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
             modifier = Modifier.padding(SigningSpacing.CardPadding),
@@ -78,52 +74,32 @@ fun SigningHeaderCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.primaryContainer
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = colors.surface.copy(alpha = 0.72f),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = colors.outlineVariant
-                )
-            ) {
-                Text(
-                    text = label,
-                    modifier = Modifier.padding(
-                        horizontal = 12.dp,
-                        vertical = 7.dp
-                    ),
-                    color = colors.onPrimaryContainer,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Text(
+                text = label.uppercase(),
+                color = colors.primary,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Black
+            )
 
             Text(
                 text = title,
-                color = colors.onPrimaryContainer,
-                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onSurface,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Black
             )
 
             Text(
                 text = subtitle,
-                color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+                color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
 
@@ -153,24 +129,20 @@ private fun SigningHeaderMetricCard(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surface.copy(alpha = 0.80f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant
-        )
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = metric.value,
                 color = colors.onSurface,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black
             )
-
             Text(
                 text = metric.label,
                 color = colors.onSurfaceVariant,
@@ -186,16 +158,13 @@ fun SigningSectionHeader(
     title: String,
     subtitle: String? = null
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Black
         )
-
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
@@ -222,7 +191,6 @@ fun SigningInfoRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
         )
-
         Text(
             text = value,
             modifier = Modifier.weight(0.58f),
@@ -235,9 +203,7 @@ fun SigningInfoRow(
 
 @Composable
 fun SigningDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant
-    )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -252,7 +218,6 @@ fun SigningEmptyStateCard(
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Black
         )
-
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
@@ -274,19 +239,16 @@ fun SigningStatusPill(
         modifier = modifier,
         shape = RoundedCornerShape(999.dp),
         color = colors.container,
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.text.copy(alpha = 0.18f)
-        )
+        border = BorderStroke(1.dp, colors.text.copy(alpha = 0.16f))
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(
-                horizontal = if (compact) 9.dp else 12.dp,
-                vertical = if (compact) 5.dp else 7.dp
+                horizontal = if (compact) 8.dp else 10.dp,
+                vertical = if (compact) 4.dp else 5.dp
             ),
             color = colors.text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold
         )
     }
@@ -299,12 +261,7 @@ fun SigningInfoPill(
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    SigningStatusPill(
-        text = text,
-        tone = tone,
-        compact = compact,
-        modifier = modifier
-    )
+    SigningStatusPill(text, tone, compact, modifier)
 }
 
 @Composable
@@ -315,12 +272,7 @@ fun SigningInfoPill(
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    SigningStatusPill(
-        text = "$label: $value",
-        tone = tone,
-        compact = compact,
-        modifier = modifier
-    )
+    SigningStatusPill("$label: $value", tone, compact, modifier)
 }
 
 private data class StatusColors(
@@ -329,32 +281,28 @@ private data class StatusColors(
 )
 
 @Composable
-private fun statusColors(
-    tone: SigningStatusTone
-): StatusColors {
+private fun statusColors(tone: SigningStatusTone): StatusColors {
     val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.luminance() < 0.2f
 
     return when (tone) {
         SigningStatusTone.Success -> StatusColors(
             container = scheme.tertiaryContainer,
             text = scheme.onTertiaryContainer
         )
-
-        SigningStatusTone.Warning -> StatusColors(
-            container = Color(0xFFFFF1CC),
-            text = Color(0xFF6C4A00)
-        )
-
+        SigningStatusTone.Warning -> if (isDark) {
+            StatusColors(Color(0xFF3A2E12), Color(0xFFF4D47A))
+        } else {
+            StatusColors(Color(0xFFFFF1CC), Color(0xFF6C4A00))
+        }
         SigningStatusTone.Error -> StatusColors(
             container = scheme.errorContainer,
             text = scheme.onErrorContainer
         )
-
         SigningStatusTone.Info -> StatusColors(
             container = scheme.secondaryContainer,
             text = scheme.onSecondaryContainer
         )
-
         SigningStatusTone.Neutral -> StatusColors(
             container = scheme.surfaceVariant,
             text = scheme.onSurfaceVariant
