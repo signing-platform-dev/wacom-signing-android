@@ -3,69 +3,68 @@ package com.steven.dynamicformdemo.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /*
-    Shared Signy palette.
+    Shared Signy palette aligned with the admin portal.
 
-    This mirrors the public Signy marketing site so the Android signing
-    experience belongs to the same product family while preserving clear
-    semantic success, warning and error states.
+    Structure stays neutral. Blue-violet is the product accent; green, amber
+    and red are reserved for semantic state. Compatibility aliases are kept so
+    older screens can migrate without changing functional behaviour.
 */
-
-val SignyInk = Color(0xFF1D1C1D)
-val SignyMuted = Color(0xFF454245)
+val SignyInk = Color(0xFF111111)
+val SignyMuted = Color(0xFF5B6472)
 val SignyCanvas = Color(0xFFFFFFFF)
-val SignyPaper = Color(0xFFF4EDE4)
+val SignyPaper = Color(0xFFF7F8FB)
 val SignySurface = Color(0xFFFFFFFF)
-val SignyPlum = Color(0xFF4A154B)
-val SignyPlumBright = Color(0xFF611F69)
-val SignyLavender = Color(0xFFEEE7F2)
-val SignyBorder = Color(0xFFC8C3C9)
-val SignyBorderStrong = Color(0xFF8B858D)
-val SignyGold = Color(0xFFECB22E)
-val SignyGoldSoft = Color(0xFFF7E6B8)
-val SignyBlue = Color(0xFF1264A3)
-val SignyCyan = Color(0xFF36C5F0)
-val SignyTeal = Color(0xFF2EB67D)
-val SignyCoral = Color(0xFFE01E5A)
+
+// Admin portal accent tokens.
+val SignyPlum = Color(0xFF5E6AD2)
+val SignyPlumBright = Color(0xFF7780E8)
+val SignyLavender = Color(0xFFEEF0FF)
+val SignyPlumSoftOnDark = Color(0xFFB7BDFF)
+
+val SignyBorder = Color(0xFFE2E4EA)
+val SignyBorderStrong = Color(0xFFB8BDC8)
+
+// Semantic-only accents.
+val SignyGold = Color(0xFFD99A16)
+val SignyGoldSoft = Color(0xFFFFF1CC)
+val SignyBlue = SignyPlum
+val SignyCyan = SignyPlumBright
+val SignyTeal = Color(0xFF16845B)
+val SignyCoral = Color(0xFFC74B55)
 val SignySuccess = Color(0xFF167D5A)
-val SignyWarning = Color(0xFF8A5A10)
-val SignyDanger = Color(0xFFA13B32)
+val SignyWarning = Color(0xFF7A5600)
+val SignyDanger = Color(0xFFB33A45)
 
-/* Dark-mode companions derived from the same plum/ink family. */
-val SignyNight = Color(0xFF1D121E)
-val SignyNightSurface = Color(0xFF2B162D)
-val SignyNightSurface2 = Color(0xFF3B1D3E)
-val SignyNightMuted = Color(0xFFD7CCD9)
-val SignyNightBorder = Color(0xFF705B73)
-val SignyPlumSoftOnDark = Color(0xFFF0B7F3)
+// Admin portal dark-mode neutrals.
+val SignyNight = Color(0xFF000000)
+val SignyNightSurface = Color(0xFF212121)
+val SignyNightSurface2 = Color(0xFF262626)
+val SignyNightMuted = Color(0xFFC7C7C7)
+val SignyNightBorder = Color(0xFF343434)
 
-/*
-    Compatibility aliases used throughout the existing UI. Keeping these names
-    avoids broad behavior changes while moving every screen onto Signy's brand
-    system.
-*/
 val EnterpriseNavy950 = SignyNight
 val EnterpriseNavy900 = SignyNightSurface
 val EnterpriseNavy800 = SignyNightSurface2
-val EnterpriseNavy700 = Color(0xFF4F3152)
+val EnterpriseNavy700 = Color(0xFF303030)
 
 val EnterpriseBlue900 = SignyPlum
-val EnterpriseBlue800 = SignyPlumBright
+val EnterpriseBlue800 = SignyPlum
 val EnterpriseBlue700 = SignyPlum
 val EnterpriseBlue600 = SignyPlumBright
 val EnterpriseBlue500 = SignyPlumSoftOnDark
 val EnterpriseBlue100 = SignyLavender
-val EnterpriseBlue50 = Color(0xFFF8F3F9)
+val EnterpriseBlue50 = Color(0xFFF6F7FF)
 
 val EnterpriseSlate950 = SignyInk
-val EnterpriseSlate900 = SignyInk
-val EnterpriseSlate800 = Color(0xFF332F33)
-val EnterpriseSlate700 = SignyMuted
-val EnterpriseSlate600 = Color(0xFF69636B)
-val EnterpriseSlate500 = Color(0xFF7B747D)
-val EnterpriseSlate400 = SignyBorderStrong
-val EnterpriseSlate300 = SignyBorder
-val EnterpriseSlate200 = Color(0xFFDED9DF)
-val EnterpriseSlate100 = SignyLavender
+val EnterpriseSlate900 = Color(0xFF202124)
+val EnterpriseSlate800 = Color(0xFF2F343B)
+val EnterpriseSlate700 = Color(0xFF454B55)
+val EnterpriseSlate600 = SignyMuted
+val EnterpriseSlate500 = Color(0xFF737B88)
+val EnterpriseSlate400 = Color(0xFF9AA1AC)
+val EnterpriseSlate300 = SignyBorderStrong
+val EnterpriseSlate200 = SignyBorder
+val EnterpriseSlate100 = Color(0xFFF0F1F4)
 val EnterpriseSlate50 = SignyPaper
 
 val EnterpriseWhite = SignyCanvas
@@ -80,14 +79,12 @@ val EnterpriseGreen50 = Color(0xFFF2FBF7)
 val EnterpriseRed900 = Color(0xFF7D2728)
 val EnterpriseRed700 = SignyDanger
 val EnterpriseRed600 = SignyCoral
-val EnterpriseRed100 = Color(0xFFF8DDE6)
-val EnterpriseRed50 = Color(0xFFFFF4F7)
+val EnterpriseRed100 = Color(0xFFF8DDE1)
+val EnterpriseRed50 = Color(0xFFFFF4F5)
 
 val SigningSuccessContainer = EnterpriseGreen100
 val SigningOnSuccessContainer = EnterpriseGreen900
-
 val SigningWarningContainer = SignyGoldSoft
 val SigningOnWarningContainer = SignyWarning
-
 val SigningInfoContainer = SignyLavender
 val SigningOnInfoContainer = SignyPlum
