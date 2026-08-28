@@ -16,12 +16,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.data.PendingSubmissionListItem
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveLazyScreen
-import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
 import com.steven.dynamicformdemo.presentation.common.SigningCard
 import com.steven.dynamicformdemo.presentation.common.SigningDivider
 import com.steven.dynamicformdemo.presentation.common.SigningEmptyStateCard
@@ -52,362 +50,174 @@ fun PendingSyncScreen(
 
     SigningAdaptiveLazyScreen(
         modifier = Modifier.background(MaterialTheme.colorScheme.background)
-    ) { isExpanded ->
+    ) {
         item {
             SigningHeaderCard(
                 label = "Offline Work",
                 title = "Pending Sync",
-                subtitle = "Offline form submissions and offline completed signing jobs waiting to upload.",
+                subtitle = "Review work saved on this tablet and upload it when the backend is reachable.",
                 metrics = listOf(
-                    SigningMetric(
-                        label = "Waiting",
-                        value = waitingCount.toString()
-                    ),
-                    SigningMetric(
-                        label = "Failed",
-                        value = failedCount.toString()
-                    ),
-                    SigningMetric(
-                        label = "Synced",
-                        value = syncedCount.toString()
-                    )
+                    SigningMetric("Waiting", waitingCount.toString()),
+                    SigningMetric("Failed", failedCount.toString()),
+                    SigningMetric("Synced", syncedCount.toString())
                 )
             )
         }
 
         item {
-            SigningAdaptivePair(
-                isExpanded = isExpanded,
-                first = {
-                    PendingSyncActionCard(
-                        waitingCount = waitingCount,
-                        failedCount = failedCount,
-                        syncedCount = syncedCount,
-                        isSyncing = isSyncing,
-                        syncMessage = syncMessage,
-                        onSyncNow = onSyncNow,
-                        onClearSyncedItems = onClearSyncedItems
+            SigningCard {
+                SigningSectionHeader(
+                    title = "Filter offline work",
+                    subtitle = "${submissions.size} item(s) match your current search and filter."
+                )
+
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Search pending sync") },
+                    placeholder = { Text("Form ID, signing job ID, local ID, or status...") }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = showWaitingOnly,
+                        onClick = { onShowWaitingOnlyChange(!showWaitingOnly) },
+                        label = { Text("Waiting / Failed") }
                     )
-                },
-                second = {
-                    PendingSyncSearchCard(
-                        resultCount = submissions.size,
-                        searchQuery = searchQuery,
-                        showWaitingOnly = showWaitingOnly,
-                        onSearchQueryChange = onSearchQueryChange,
-                        onShowWaitingOnlyChange = onShowWaitingOnlyChange,
-                        onRefresh = onRefresh
+                    TextButton(
+                        onClick = { onSearchQueryChange("") },
+                        enabled = searchQuery.isNotBlank()
+                    ) { Text("Clear") }
+                    OutlinedButton(onClick = onRefresh) { Text("Refresh") }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = onSyncNow,
+                        enabled = !isSyncing && syncableCount > 0,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            when {
+                                isSyncing -> "Syncing..."
+                                syncableCount > 0 -> "Sync Now"
+                                else -> "Nothing to Sync"
+                            },
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onClearSyncedItems,
+                        enabled = !isSyncing && syncedCount > 0,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Clear Synced") }
+                }
+
+                if (failedCount > 0) {
+                    SigningStatusPill(
+                        "$failedCount failed item(s) can be retried.",
+                        SigningStatusTone.Error
                     )
                 }
-            )
+                syncMessage?.takeIf { it.isNotBlank() }?.let {
+                    SigningStatusPill(it, SigningStatusTone.Info)
+                }
+            }
         }
 
         if (submissions.isEmpty()) {
             item {
-                EmptyPendingSyncCard(
-                    searchQuery = searchQuery,
-                    showWaitingOnly = showWaitingOnly
+                SigningEmptyStateCard(
+                    title = "No pending sync items found",
+                    message = if (searchQuery.isBlank()) {
+                        if (showWaitingOnly) "No offline work currently needs attention." else "No offline submission records are stored on this tablet."
+                    } else {
+                        "No offline work matches '$searchQuery'."
+                    }
                 )
             }
         }
 
-        if (syncableCount > 0) {
-            item {
-                SigningCard {
-                    SigningSectionHeader(
-                        title = "Local work waiting",
-                        subtitle = "$syncableCount item(s) still need to reach the backend. This can include normal forms and signing jobs completed offline."
-                    )
-                }
-            }
-        }
-
-        items(
-            items = submissions,
-            key = { submission ->
-                submission.localSubmissionId
-            }
-        ) { submission ->
-            PendingSubmissionCard(
-                submission = submission
-            )
+        items(submissions, key = { it.localSubmissionId }) { submission ->
+            PendingSubmissionRow(submission)
         }
     }
 }
 
 @Composable
-private fun PendingSyncActionCard(
-    waitingCount: Int,
-    failedCount: Int,
-    syncedCount: Int,
-    isSyncing: Boolean,
-    syncMessage: String?,
-    onSyncNow: () -> Unit,
-    onClearSyncedItems: () -> Unit
-) {
-    val syncableCount = waitingCount + failedCount
+private fun PendingSubmissionRow(submission: PendingSubmissionListItem) {
+    val isSigningJob = !submission.jobId.isNullOrBlank()
 
     SigningCard {
-        SigningSectionHeader(
-            title = "Sync Control",
-            subtitle = "Send offline forms and completed signing jobs to the backend."
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = onSyncNow,
-                enabled = !isSyncing && syncableCount > 0,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = when {
-                        isSyncing -> "Syncing..."
-                        syncableCount > 0 -> "Sync Now"
-                        else -> "Nothing to Sync"
-                    },
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            OutlinedButton(
-                onClick = onClearSyncedItems,
-                enabled = !isSyncing && syncedCount > 0,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Clear Synced",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        if (failedCount > 0) {
-            SigningStatusPill(
-                text = "$failedCount failed item(s) can be retried with Sync Now.",
-                tone = SigningStatusTone.Error
-            )
-        }
-
-        if (!syncMessage.isNullOrBlank()) {
-            SigningStatusPill(
-                text = syncMessage,
-                tone = SigningStatusTone.Info
-            )
-        }
-    }
-}
-
-@Composable
-private fun PendingSyncSearchCard(
-    resultCount: Int,
-    searchQuery: String,
-    showWaitingOnly: Boolean,
-    onSearchQueryChange: (String) -> Unit,
-    onShowWaitingOnlyChange: (Boolean) -> Unit,
-    onRefresh: () -> Unit
-) {
-    SigningCard {
-        SigningSectionHeader(
-            title = "Find Offline Work",
-            subtitle = "$resultCount item(s) match your search and filter."
-        )
-
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = {
-                Text("Search pending sync")
-            },
-            placeholder = {
-                Text("Example: form ID, signing job ID, local ID, status")
-            }
-        )
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FilterChip(
-                selected = showWaitingOnly,
-                onClick = {
-                    onShowWaitingOnlyChange(!showWaitingOnly)
-                },
-                label = {
-                    Text("Waiting / Failed only")
-                }
-            )
-
-            TextButton(
-                onClick = {
-                    onSearchQueryChange("")
-                },
-                enabled = searchQuery.isNotBlank()
-            ) {
-                Text("Clear Search")
-            }
-
-            TextButton(
-                onClick = onRefresh
-            ) {
-                Text("Refresh")
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptyPendingSyncCard(
-    searchQuery: String,
-    showWaitingOnly: Boolean
-) {
-    val searchText = if (searchQuery.isBlank()) {
-        "No search text was entered."
-    } else {
-        "Search text: $searchQuery."
-    }
-
-    val filterText = if (showWaitingOnly) {
-        "You are showing only offline work that still needs attention."
-    } else {
-        "You are showing all offline submission records, including synced ones."
-    }
-
-    SigningEmptyStateCard(
-        title = "No pending sync items found",
-        message = "$searchText $filterText"
-    )
-}
-
-@Composable
-private fun PendingSubmissionCard(
-    submission: PendingSubmissionListItem
-) {
-    val isSigningJobSubmission = !submission.jobId.isNullOrBlank()
-
-    SigningCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isSigningJobSubmission) {
-                        "Signing Job Submission"
-                    } else {
-                        "Form Submission"
-                    },
+                    text = if (isSigningJob) "Signing Job Submission" else "Form Submission",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF202124),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Black
                 )
-
                 Text(
-                    text = "Form ID: ${submission.formId}",
+                    text = "${submission.formId} • ${shortId(submission.localSubmissionId)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5B6472)
-                )
-
-                Text(
-                    text = "Local ID: ${shortId(submission.localSubmissionId)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5B6472)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
             SigningStatusPill(
                 text = normalizeSyncStatus(submission.syncStatus),
-                tone = syncStatusTone(submission.syncStatus)
+                tone = syncStatusTone(submission.syncStatus),
+                compact = true
             )
         }
 
         SigningDivider()
-
-        if (isSigningJobSubmission) {
-            SigningInfoRow(
-                label = "Signing Job",
-                value = shortId(submission.jobId.orEmpty())
-            )
+        if (isSigningJob) {
+            SigningInfoRow("Signing Job", shortId(submission.jobId.orEmpty()))
         }
-
-        SigningInfoRow(
-            label = "Form Version",
-            value = submission.formVersion.toString()
-        )
-
-        SigningInfoRow(
-            label = "Answers",
-            value = submission.answerCount.toString()
-        )
-
-        if (!submission.serverSubmissionId.isNullOrBlank()) {
-            SigningInfoRow(
-                label = "Server ID",
-                value = shortId(submission.serverSubmissionId)
-            )
+        SigningInfoRow("Version", submission.formVersion.toString())
+        SigningInfoRow("Answers", submission.answerCount.toString())
+        submission.serverSubmissionId?.takeIf { it.isNotBlank() }?.let {
+            SigningInfoRow("Server ID", shortId(it))
         }
-
-        SigningInfoRow(
-            label = "Created",
-            value = formatDateForCard(submission.createdAtUtc)
-        )
-
-        SigningInfoRow(
-            label = "Last Attempt",
-            value = formatDateForCard(submission.lastSyncAttemptUtc.orEmpty())
-        )
-
-        if (!submission.failureReason.isNullOrBlank()) {
-            SigningInfoRow(
-                label = "Reason",
-                value = submission.failureReason
-            )
+        SigningInfoRow("Created", formatDateForCard(submission.createdAtUtc))
+        submission.failureReason?.takeIf { it.isNotBlank() }?.let {
+            SigningInfoRow("Reason", it)
         }
     }
 }
 
-private fun syncStatusTone(status: String): SigningStatusTone {
-    return when {
-        status.equals("Synced", ignoreCase = true) -> SigningStatusTone.Success
-        status.equals("Failed", ignoreCase = true) -> SigningStatusTone.Error
-        status.equals("Syncing", ignoreCase = true) -> SigningStatusTone.Info
-        status.equals("Pending", ignoreCase = true) -> SigningStatusTone.Warning
-        else -> SigningStatusTone.Neutral
-    }
+private fun syncStatusTone(status: String): SigningStatusTone = when {
+    status.equals("Synced", true) -> SigningStatusTone.Success
+    status.equals("Failed", true) -> SigningStatusTone.Error
+    status.equals("Syncing", true) -> SigningStatusTone.Info
+    status.equals("Pending", true) -> SigningStatusTone.Warning
+    else -> SigningStatusTone.Neutral
 }
 
-private fun normalizeSyncStatus(status: String): String {
-    return when {
-        status.equals("Pending", ignoreCase = true) -> "Waiting"
-        status.equals("Syncing", ignoreCase = true) -> "Syncing"
-        status.equals("Synced", ignoreCase = true) -> "Synced"
-        status.equals("Failed", ignoreCase = true) -> "Failed"
-        status.isBlank() -> "Unknown"
-        else -> status
-    }
+private fun normalizeSyncStatus(status: String): String = when {
+    status.equals("Pending", true) -> "Waiting"
+    status.equals("Syncing", true) -> "Syncing"
+    status.equals("Synced", true) -> "Synced"
+    status.equals("Failed", true) -> "Failed"
+    status.isBlank() -> "Unknown"
+    else -> status
 }
 
-private fun shortId(value: String): String {
-    if (value.length <= 12) {
-        return value
-    }
+private fun shortId(value: String): String =
+    if (value.length <= 12) value else value.take(8) + "..."
 
-    return value.take(8) + "..."
-}
-
-private fun formatDateForCard(value: String): String {
-    if (value.isBlank()) {
-        return "Not yet"
-    }
-
-    return value.take(19).replace("T", " ")
-}
+private fun formatDateForCard(value: String): String =
+    if (value.isBlank()) "Not yet" else value.take(19).replace("T", " ")
