@@ -1,19 +1,19 @@
 package com.steven.dynamicformdemo.presentation.formselection
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,24 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.FormListItem
-import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
-import com.steven.dynamicformdemo.presentation.common.SigningCard
-import com.steven.dynamicformdemo.presentation.common.SigningDivider
 import com.steven.dynamicformdemo.presentation.common.SigningEmptyStateCard
 import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
-import com.steven.dynamicformdemo.presentation.common.SigningInfoPill
-import com.steven.dynamicformdemo.presentation.common.SigningMetric
-import com.steven.dynamicformdemo.presentation.common.SigningSectionHeader
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 
@@ -66,292 +57,180 @@ fun FormSelectionScreen(
             .background(MaterialTheme.colorScheme.background)
     ) { isExpanded ->
         SigningHeaderCard(
-            label = currentUser?.role ?: "Mobile User",
-            title = "Welcome, ${currentUser?.displayName ?: "Field Officer"}",
-            subtitle = "Choose forms, open signing jobs, capture Wacom signatures, and submit records securely.",
-            metrics = listOf(
-                SigningMetric(
-                    label = "Active Forms",
-                    value = activeFormCount.toString()
-                ),
-                SigningMetric(
-                    label = "All Forms",
-                    value = allFormCount.toString()
-                )
-            )
+            label = "Field Workspace",
+            title = "Forms",
+            subtitle = "Choose a form, capture the required information and submit the record securely."
         )
 
-        SigningAdaptivePair(
-            isExpanded = isExpanded,
-            first = {
-                WorkMenuCard(
-                    onOpenSigningJobs = onOpenSigningJobs,
-                    onOpenSubmissionHistory = onOpenSubmissionHistory,
-                    onOpenPendingSync = onOpenPendingSync
-                )
-            },
-            second = {
-                FormSearchCard(
-                    forms = forms,
-                    searchQuery = searchQuery,
-                    showOnlyActive = showOnlyActive,
-                    onSearchQueryChange = onSearchQueryChange,
-                    onShowOnlyActiveChange = onShowOnlyActiveChange,
-                    onRefresh = onRefresh,
-                    onFormSelected = onFormSelected
-                )
-            }
+        SummaryMetrics(
+            loaded = allFormCount,
+            active = activeFormCount,
+            matching = forms.size,
+            isExpanded = isExpanded
         )
 
-        SigningSectionHeader(
-            title = "Available Forms",
-            subtitle = "${forms.size} form(s) match your current search/filter."
+        FormsFilterPanel(
+            searchQuery = searchQuery,
+            showOnlyActive = showOnlyActive,
+            onSearchQueryChange = onSearchQueryChange,
+            onShowOnlyActiveChange = onShowOnlyActiveChange,
+            onRefresh = onRefresh
+        )
+
+        Text(
+            text = "Available Forms",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Black
+        )
+        Text(
+            text = "${forms.size} form(s) match your current search/filter.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         if (forms.isEmpty()) {
-            EmptySearchResultsCard(
-                searchQuery = searchQuery,
-                showOnlyActive = showOnlyActive
+            SigningEmptyStateCard(
+                title = "No forms found",
+                message = if (searchQuery.isBlank()) {
+                    "No forms match the current status filter."
+                } else {
+                    "No forms match '$searchQuery'. Clear the search or refresh the list."
+                }
             )
         } else {
-            FormGrid(
+            FormsTable(
                 forms = forms,
-                isExpanded = isExpanded,
-                onFormSelected = onFormSelected
+                onFormSelected = onFormSelected,
+                isExpanded = isExpanded
+            )
+        }
+
+        if (!isExpanded) {
+            // Keep these routes reachable on unusually narrow layouts as a fallback;
+            // the normal DTH-A116 path uses the hamburger drawer in the app bar.
+            CompactWorkLinks(
+                onOpenSigningJobs = onOpenSigningJobs,
+                onOpenSubmissionHistory = onOpenSubmissionHistory,
+                onOpenPendingSync = onOpenPendingSync
             )
         }
     }
 }
 
 @Composable
-private fun FormGrid(
-    forms: List<FormListItem>,
-    isExpanded: Boolean,
-    onFormSelected: (FormListItem) -> Unit
+private fun SummaryMetrics(
+    loaded: Int,
+    active: Int,
+    matching: Int,
+    isExpanded: Boolean
 ) {
-    if (!isExpanded) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+    if (isExpanded) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            forms.forEach { form ->
-                FormCard(
-                    form = form,
-                    onClick = {
-                        onFormSelected(form)
-                    }
-                )
-            }
+            SummaryMetricCard("Loaded Forms", loaded.toString(), Modifier.weight(1f))
+            SummaryMetricCard("Active", active.toString(), Modifier.weight(1f))
+            SummaryMetricCard("Matching", matching.toString(), Modifier.weight(1f))
         }
-        return
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SummaryMetricCard("Loaded Forms", loaded.toString())
+            SummaryMetricCard("Active", active.toString())
+            SummaryMetricCard("Matching", matching.toString())
+        }
     }
+}
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+@Composable
+private fun SummaryMetricCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        forms.chunked(2).forEach { formRow ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                formRow.forEach { form ->
-                    FormCard(
-                        form = form,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            onFormSelected(form)
-                        }
-                    )
-                }
-
-                if (formRow.size == 1) {
-                    Box(
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Black
+            )
         }
     }
 }
 
 @Composable
-private fun WorkMenuCard(
-    onOpenSigningJobs: () -> Unit,
-    onOpenSubmissionHistory: () -> Unit,
-    onOpenPendingSync: () -> Unit
-) {
-    SigningCard {
-        SigningSectionHeader(
-            title = "Work Menu",
-            subtitle = "Jump directly to the part of the app you need."
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = {},
-                modifier = Modifier.weight(1f),
-                enabled = false
-            ) {
-                Text(
-                    text = "Forms",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Button(
-                onClick = onOpenSigningJobs,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Signing Jobs",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onOpenSubmissionHistory,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "History",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            OutlinedButton(
-                onClick = onOpenPendingSync,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Pending Sync",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FormSearchCard(
-    forms: List<FormListItem>,
+private fun FormsFilterPanel(
     searchQuery: String,
     showOnlyActive: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onShowOnlyActiveChange: (Boolean) -> Unit,
-    onRefresh: () -> Unit,
-    onFormSelected: (FormListItem) -> Unit
+    onRefresh: () -> Unit
 ) {
-    var chooserExpanded by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    SigningCard {
-        SigningSectionHeader(
-            title = "Find a Form",
-            subtitle = "Search by title, form ID, version, or status."
-        )
-
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = {
-                Text("Search forms")
-            },
-            placeholder = {
-                Text("Example: medical, customer-registration, v1")
-            }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            FilterChip(
-                selected = showOnlyActive,
-                onClick = {
-                    onShowOnlyActiveChange(!showOnlyActive)
-                },
-                label = {
-                    Text("Active only")
-                }
+            Text(
+                text = "Filter forms",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Black
             )
 
-            TextButton(
-                onClick = {
-                    onSearchQueryChange("")
-                },
-                enabled = searchQuery.isNotBlank()
-            ) {
-                Text("Clear Search")
-            }
-
-            TextButton(
-                onClick = onRefresh
-            ) {
-                Text("Refresh")
-            }
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedButton(
-                onClick = {
-                    chooserExpanded = true
-                },
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = forms.isNotEmpty()
+                singleLine = true,
+                label = { Text("Search Forms") },
+                placeholder = { Text("Search by title, form ID, or version...") }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (forms.isEmpty()) {
-                        "No matching forms"
-                    } else {
-                        "Choose from matching forms"
-                    },
-                    fontWeight = FontWeight.Bold
+                FilterChip(
+                    selected = showOnlyActive,
+                    onClick = { onShowOnlyActiveChange(!showOnlyActive) },
+                    label = { Text("Active only") }
                 )
-            }
 
-            DropdownMenu(
-                expanded = chooserExpanded,
-                onDismissRequest = {
-                    chooserExpanded = false
+                TextButton(
+                    onClick = { onSearchQueryChange("") },
+                    enabled = searchQuery.isNotBlank()
+                ) {
+                    Text("Clear")
                 }
-            ) {
-                forms.forEach { form ->
-                    DropdownMenuItem(
-                        text = {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = form.title,
-                                    fontWeight = FontWeight.Bold
-                                )
 
-                                Text(
-                                    text = "${form.formId} • Version ${form.version}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        },
-                        onClick = {
-                            chooserExpanded = false
-                            onFormSelected(form)
-                        }
-                    )
+                Button(onClick = onRefresh) {
+                    Text("Refresh", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -359,133 +238,177 @@ private fun FormSearchCard(
 }
 
 @Composable
-private fun EmptySearchResultsCard(
-    searchQuery: String,
-    showOnlyActive: Boolean
+private fun FormsTable(
+    forms: List<FormListItem>,
+    onFormSelected: (FormListItem) -> Unit,
+    isExpanded: Boolean
 ) {
-    val activeText = if (showOnlyActive) {
-        "You are currently showing active forms only."
-    } else {
-        "You are currently showing all forms."
-    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        if (isExpanded) {
+            FormsTableHeader()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
 
-    val searchText = if (searchQuery.isBlank()) {
-        "No search text was entered."
-    } else {
-        "Search text: $searchQuery."
-    }
+        forms.forEachIndexed { index, form ->
+            if (isExpanded) {
+                FormTableRow(form = form, onClick = { onFormSelected(form) })
+            } else {
+                CompactFormRow(form = form, onClick = { onFormSelected(form) })
+            }
 
-    SigningEmptyStateCard(
-        title = "No forms found",
-        message = "$searchText $activeText"
+            if (index != forms.lastIndex) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormsTableHeader() {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TableHeaderText("FORM", Modifier.weight(0.48f))
+            TableHeaderText("VERSION", Modifier.weight(0.14f))
+            TableHeaderText("STATUS", Modifier.weight(0.18f))
+            TableHeaderText("ACTION", Modifier.weight(0.20f))
+        }
+    }
+}
+
+@Composable
+private fun TableHeaderText(text: String, modifier: Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.Black
     )
 }
 
 @Composable
-fun FormCard(
+private fun FormTableRow(
     form: FormListItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ) {
-    val hasCreatedDate = hasKnownDate(form.createdAtUtc)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(0.48f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = form.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = form.formId,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
-    SigningCard(
-        modifier = modifier
+        Text(
+            text = "v${form.version}",
+            modifier = Modifier.weight(0.14f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Row(modifier = Modifier.weight(0.18f)) {
+            SigningStatusPill(
+                text = if (form.isActive) "Active" else "Inactive",
+                tone = if (form.isActive) SigningStatusTone.Success else SigningStatusTone.Neutral,
+                compact = true
+            )
+        }
+
+        Row(modifier = Modifier.weight(0.20f)) {
+            Button(onClick = onClick, enabled = form.isActive) {
+                Text("Open", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactFormRow(
+    form: FormListItem,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                modifier = Modifier.size(50.dp),
-                shape = RoundedCornerShape(17.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = form.title.trim().take(1).ifBlank { "?" }.uppercase(),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = form.title,
-                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Black
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
                 )
-
                 Text(
-                    text = "Form ID: ${form.formId}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "${form.formId} • v${form.version}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
-
             SigningStatusPill(
                 text = if (form.isActive) "Active" else "Inactive",
-                tone = if (form.isActive) {
-                    SigningStatusTone.Success
-                } else {
-                    SigningStatusTone.Neutral
-                }
+                tone = if (form.isActive) SigningStatusTone.Success else SigningStatusTone.Neutral,
+                compact = true
             )
         }
-
-        SigningDivider()
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SigningInfoPill(
-                label = "Version",
-                value = form.version.toString(),
-                modifier = Modifier.weight(1f)
-            )
-
-            if (hasCreatedDate) {
-                SigningInfoPill(
-                    label = "Created",
-                    value = formatDateForCard(form.createdAtUtc),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
         Button(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
             enabled = form.isActive
         ) {
-            Text(
-                text = "Open Form",
-                fontWeight = FontWeight.Bold
-            )
+            Text("Open Form", fontWeight = FontWeight.Bold)
         }
     }
 }
 
-private fun hasKnownDate(value: String): Boolean {
-    return value.isNotBlank() &&
-            !value.equals("Unknown", ignoreCase = true) &&
-            !value.equals("null", ignoreCase = true)
-}
-
-private fun formatDateForCard(value: String): String {
-    if (!hasKnownDate(value)) {
-        return ""
+@Composable
+private fun CompactWorkLinks(
+    onOpenSigningJobs: () -> Unit,
+    onOpenSubmissionHistory: () -> Unit,
+    onOpenPendingSync: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedButton(onClick = onOpenSigningJobs, modifier = Modifier.weight(1f)) {
+            Text("Jobs")
+        }
+        OutlinedButton(onClick = onOpenSubmissionHistory, modifier = Modifier.weight(1f)) {
+            Text("History")
+        }
+        OutlinedButton(onClick = onOpenPendingSync, modifier = Modifier.weight(1f)) {
+            Text("Sync")
+        }
     }
-
-    return value.take(10)
 }
