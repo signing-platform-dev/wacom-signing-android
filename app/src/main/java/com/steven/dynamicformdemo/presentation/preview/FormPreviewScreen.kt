@@ -4,9 +4,7 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,24 +35,12 @@ import com.steven.dynamicformdemo.data.FormDefinition
 import com.steven.dynamicformdemo.data.FormField
 import com.steven.dynamicformdemo.data.FormSubmission
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningCard
+import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
+import com.steven.dynamicformdemo.presentation.common.SigningMetric
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
-
-private val CalmPrimary = Color(0xFF4F7FAB)
-private val CalmPrimaryDark = Color(0xFF243B63)
-private val CalmPrimarySoft = Color(0xFFEAF2FA)
-
-private val CalmPageBackground = Color(0xFFF7F9FC)
-private val CalmCardBackground = Color(0xFFFFFFFF)
-private val CalmCardBorder = Color(0xFFE1E6ED)
-
-private val CalmMainText = Color(0xFF202124)
-private val CalmSecondaryText = Color(0xFF5B6472)
-private val CalmMutedText = Color(0xFF737B88)
-
-private val CalmErrorSoft = Color(0xFFFCF2F1)
-private val CalmErrorText = Color(0xFF7F1D1D)
 
 @Composable
 fun FormPreviewScreen(
@@ -66,59 +52,46 @@ fun FormPreviewScreen(
     onBackToForms: () -> Unit,
     onConfirmSubmit: () -> Unit
 ) {
-    val answeredCount = form.fields.count { field ->
-        !submission.answers[field.id].isNullOrBlank()
-    }
+    val answeredCount = form.fields.count { !submission.answers[it.id].isNullOrBlank() }
 
     SigningAdaptiveScrollableScreen(
-        modifier = Modifier.background(CalmPageBackground)
-    ) { _ ->
+        modifier = Modifier.fillMaxWidth()
+    ) {
         OutlinedButton(
             onClick = onBackToEdit,
             enabled = !isSubmitting,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = "Back to Edit",
-                color = CalmPrimaryDark,
-                fontWeight = FontWeight.Bold
-            )
+            Text("Back to Edit", fontWeight = FontWeight.Bold)
         }
 
-        PreviewHeader(
-            form = form,
-            answeredCount = answeredCount,
-            totalFieldCount = form.fields.size
+        SigningHeaderCard(
+            label = "Review Mode",
+            title = "Review Form",
+            subtitle = form.title,
+            metrics = listOf(
+                SigningMetric("Answers", "$answeredCount/${form.fields.size}"),
+                SigningMetric("Version", form.version.toString())
+            )
         )
 
         Text(
             text = "Review each answer carefully before final submission.",
             style = MaterialTheme.typography.bodyMedium,
-            color = CalmSecondaryText
-        )
-
-        HorizontalDivider(
-            color = CalmCardBorder
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         form.fields.forEach { field ->
             val rawAnswer = submission.answers[field.id].orEmpty()
-            val displayAnswer = getPreviewDisplayAnswer(
-                field = field,
-                rawAnswer = rawAnswer
-            )
-
             PreviewAnswerCard(
                 field = field,
-                answer = displayAnswer,
+                answer = getPreviewDisplayAnswer(field, rawAnswer),
                 rawAnswer = rawAnswer,
                 hasAnswer = rawAnswer.isNotBlank()
             )
         }
 
-        if (errorMessage != null) {
-            ErrorCard(message = errorMessage)
-        }
+        errorMessage?.let { ErrorCard(it) }
 
         FinalConfirmationCard(
             isSubmitting = isSubmitting,
@@ -129,228 +102,89 @@ fun FormPreviewScreen(
 }
 
 @Composable
-private fun PreviewHeader(
-    form: FormDefinition,
-    answeredCount: Int,
-    totalFieldCount: Int
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CalmPrimaryDark
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            SigningStatusPill(
-                text = "Review Mode",
-                tone = SigningStatusTone.Info
-            )
-
-            Text(
-                text = "Review Form",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                fontWeight = FontWeight.Black
-            )
-
-            Text(
-                text = form.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.9f),
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HeaderMetric(
-                    label = "Answers",
-                    value = "$answeredCount/$totalFieldCount",
-                    modifier = Modifier.weight(1f)
-                )
-
-                HeaderMetric(
-                    label = "Version",
-                    value = form.version.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeaderMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White.copy(alpha = 0.12f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = Color.White.copy(alpha = 0.16f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = value,
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Black
-            )
-
-            Text(
-                text = label,
-                color = Color.White.copy(alpha = 0.78f),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-@Composable
 fun PreviewAnswerCard(
     field: FormField,
     answer: String,
     rawAnswer: String,
     hasAnswer: Boolean
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CalmCardBackground
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = CalmCardBorder
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    SigningCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .background(
-                            color = CalmPrimarySoft,
-                            shape = RoundedCornerShape(16.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = field.label.take(1).uppercase(),
-                        color = CalmPrimaryDark,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = field.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = CalmMainText,
-                        fontWeight = FontWeight.Black
-                    )
-
-                    Text(
-                        text = "Type: ${field.type}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = CalmSecondaryText
-                    )
-                }
-
-                SigningStatusPill(
-                    text = if (hasAnswer) "Done" else "Empty",
-                    tone = if (hasAnswer) {
-                        SigningStatusTone.Success
-                    } else {
-                        SigningStatusTone.Neutral
-                    },
-                    compact = true
-                )
-            }
-
-            HorizontalDivider(
-                color = CalmCardBorder
-            )
-
-            if (field.type == "signature" && isWacomSignatureAnswer(rawAnswer)) {
-                SignaturePreviewNotice(
-                    imageBase64 = WacomSignatureCapture.extractVisibleSignaturePngBase64(rawAnswer)
-                )
-            } else {
                 Text(
-                    text = answer,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (hasAnswer) {
-                        CalmMainText
-                    } else {
-                        CalmMutedText
-                    },
-                    fontWeight = if (hasAnswer) {
-                        FontWeight.SemiBold
-                    } else {
-                        FontWeight.Normal
-                    }
+                    text = field.label.take(1).uppercase(),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontWeight = FontWeight.Black
                 )
             }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = field.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "Type: ${field.type}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            SigningStatusPill(
+                text = if (hasAnswer) "Done" else "Empty",
+                tone = if (hasAnswer) SigningStatusTone.Success else SigningStatusTone.Neutral,
+                compact = true
+            )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        if (field.type == "signature" && isWacomSignatureAnswer(rawAnswer)) {
+            SignaturePreviewNotice(
+                imageBase64 = WacomSignatureCapture.extractVisibleSignaturePngBase64(rawAnswer)
+            )
+        } else {
+            Text(
+                text = answer,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (hasAnswer) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                fontWeight = if (hasAnswer) FontWeight.SemiBold else FontWeight.Normal
+            )
         }
     }
 }
 
 @Composable
-private fun SignaturePreviewNotice(
-    imageBase64: String?
-) {
-    val imageBitmap = remember(imageBase64) {
-        decodePngBase64ToImageBitmap(imageBase64)
-    }
+private fun SignaturePreviewNotice(imageBase64: String?) {
+    val imageBitmap = remember(imageBase64) { decodePngBase64ToImageBitmap(imageBase64) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = CalmPrimarySoft,
-        border = BorderStroke(
-            width = 1.dp,
-            color = CalmPrimary.copy(alpha = 0.22f)
-        )
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = if (imageBitmap != null) {
-                    "Signature captured with preview"
-                } else {
-                    "Signature captured"
-                },
-                color = CalmPrimaryDark,
+                text = if (imageBitmap != null) "Signature captured with preview" else "Signature captured",
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Black
             )
@@ -358,30 +192,24 @@ private fun SignaturePreviewNotice(
             if (imageBitmap != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = Color.White,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = CalmCardBorder
-                    )
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Image(
                         bitmap = imageBitmap,
                         contentDescription = "Captured signature",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(
-                                min = 90.dp,
-                                max = 180.dp
-                            )
-                            .padding(14.dp),
+                            .heightIn(min = 90.dp, max = 180.dp)
+                            .padding(12.dp),
                         contentScale = ContentScale.Fit
                     )
                 }
             } else {
                 Text(
                     text = "Signature data was captured. A visible preview is not available on this screen.",
-                    color = CalmSecondaryText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -395,73 +223,43 @@ private fun FinalConfirmationCard(
     onBackToForms: () -> Unit,
     onConfirmSubmit: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CalmCardBackground
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = CalmCardBorder
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    SigningCard {
+        Text(
+            text = "Final confirmation",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Black
+        )
+        Text(
+            text = "After confirmation, the app will submit this form to the backend. If the backend is unavailable, it may be saved on this tablet for later sync.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Final confirmation",
-                style = MaterialTheme.typography.titleMedium,
-                color = CalmMainText,
-                fontWeight = FontWeight.Black
-            )
+            OutlinedButton(
+                onClick = onBackToForms,
+                modifier = Modifier.weight(1f),
+                enabled = !isSubmitting
+            ) { Text("Cancel") }
 
-            Text(
-                text = "After confirmation, the app will try to submit this form to the backend. If the backend is unavailable, the submission may be saved on this tablet for later sync. A server PDF is available after successful server submission or sync.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = CalmSecondaryText
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Button(
+                onClick = onConfirmSubmit,
+                modifier = Modifier.weight(1f),
+                enabled = !isSubmitting
             ) {
-                OutlinedButton(
-                    onClick = onBackToForms,
-                    modifier = Modifier.weight(1f),
-                    enabled = !isSubmitting
-                ) {
-                    Text(
-                        text = "Cancel",
-                        color = CalmPrimaryDark,
-                        fontWeight = FontWeight.Bold
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
-                }
-
-                Button(
-                    onClick = onConfirmSubmit,
-                    modifier = Modifier.weight(1f),
-                    enabled = !isSubmitting
-                ) {
-                    if (isSubmitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "Submitting...",
-                            modifier = Modifier.padding(start = 8.dp),
-                            fontWeight = FontWeight.Bold
-                        )
-                    } else {
-                        Text(
-                            text = "Submit",
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text("Submitting...", modifier = Modifier.padding(start = 8.dp))
+                } else {
+                    Text("Submit", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -469,82 +267,43 @@ private fun FinalConfirmationCard(
 }
 
 @Composable
-private fun ErrorCard(
-    message: String
-) {
+private fun ErrorCard(message: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CalmErrorSoft
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = CalmErrorText.copy(alpha = 0.16f)
-        )
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.22f))
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
-                text = "Submission problem",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = CalmErrorText
+                "Submission problem",
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontWeight = FontWeight.Bold
             )
-
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = CalmErrorText
-            )
+            Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
         }
     }
 }
 
-fun getPreviewDisplayAnswer(
-    field: FormField,
-    rawAnswer: String
-): String {
-    if (rawAnswer.isBlank()) {
-        return "No answer"
-    }
-
-    if (field.type == "signature") {
-        return WacomSignatureCapture.getSignatureDisplayText(rawAnswer)
-    }
-
+fun getPreviewDisplayAnswer(field: FormField, rawAnswer: String): String {
+    if (rawAnswer.isBlank()) return "No answer"
+    if (field.type == "signature") return WacomSignatureCapture.getSignatureDisplayText(rawAnswer)
     return rawAnswer
 }
 
-private fun isWacomSignatureAnswer(
-    rawAnswer: String
-): Boolean {
+private fun isWacomSignatureAnswer(rawAnswer: String): Boolean {
     return rawAnswer.startsWith(WacomSignatureCapture.SIGNATURE_PREFIX) ||
-            rawAnswer.startsWith(WacomSignatureCapture.SIGNATURE_JSON_PREFIX)
+        rawAnswer.startsWith(WacomSignatureCapture.SIGNATURE_JSON_PREFIX)
 }
 
-private fun decodePngBase64ToImageBitmap(
-    imageBase64: String?
-): ImageBitmap? {
-    if (imageBase64.isNullOrBlank()) {
-        return null
-    }
+private fun decodePngBase64ToImageBitmap(imageBase64: String?): ImageBitmap? {
+    if (imageBase64.isNullOrBlank()) return null
 
     return try {
-        val bytes = Base64.decode(
-            imageBase64,
-            Base64.DEFAULT
-        )
-
-        BitmapFactory
-            .decodeByteArray(
-                bytes,
-                0,
-                bytes.size
-            )
-            ?.asImageBitmap()
+        val bytes = Base64.decode(imageBase64, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
     } catch (_: Exception) {
         null
     }

@@ -2,9 +2,8 @@ package com.steven.dynamicformdemo.presentation.drafts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -15,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,7 +26,6 @@ import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
 import com.steven.dynamicformdemo.presentation.common.SigningInfoRow
 import com.steven.dynamicformdemo.presentation.common.SigningMetric
 import com.steven.dynamicformdemo.presentation.common.SigningSectionHeader
-import com.steven.dynamicformdemo.presentation.common.SigningSpacing
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 
@@ -43,57 +40,62 @@ fun DraftsScreen(
 
     SigningAdaptiveLazyScreen(
         modifier = Modifier.background(MaterialTheme.colorScheme.background)
-    ) { isExpanded ->
+    ) {
         item {
             SigningHeaderCard(
                 label = "Offline Work",
                 title = "Drafts",
-                subtitle = "Resume partially completed forms and continue them later.",
+                subtitle = "Resume partially completed forms saved on this tablet.",
                 metrics = listOf(
-                    SigningMetric(
-                        label = "Saved Drafts",
-                        value = uiState.draftCount.toString()
-                    ),
-                    SigningMetric(
-                        label = "Form Drafts",
-                        value = uiState.formDraftCount.toString()
-                    ),
-                    SigningMetric(
-                        label = "Job Drafts",
-                        value = uiState.jobDraftCount.toString()
-                    )
+                    SigningMetric("Saved", uiState.draftCount.toString()),
+                    SigningMetric("Forms", uiState.formDraftCount.toString()),
+                    SigningMetric("Jobs", uiState.jobDraftCount.toString())
                 )
             )
         }
 
         item {
-            DraftsActionCard(
-                isLoading = uiState.isLoading,
-                searchQuery = uiState.searchQuery,
-                resultCount = uiState.filteredDrafts.size,
-                totalCount = uiState.drafts.size,
-                actionMessage = uiState.actionMessage,
-                onSearchQueryChange = viewModel::updateSearchQuery,
-                onRefresh = viewModel::loadDrafts,
-                onOpenForms = onOpenForms,
-                onOpenPendingSync = onOpenPendingSync,
-                onClearActionMessage = viewModel::clearActionMessage
-            )
+            SigningCard {
+                SigningSectionHeader(
+                    title = "Filter drafts",
+                    subtitle = "${uiState.filteredDrafts.size} of ${uiState.drafts.size} draft(s) match."
+                )
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = viewModel::updateSearchQuery,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Search drafts") },
+                    placeholder = { Text("Form title, form ID, or draft ID...") }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onOpenForms) { Text("Forms") }
+                    OutlinedButton(onClick = viewModel::loadDrafts, enabled = !uiState.isLoading) {
+                        Text(if (uiState.isLoading) "Loading..." else "Refresh")
+                    }
+                    OutlinedButton(onClick = onOpenPendingSync) { Text("Pending Sync") }
+                    TextButton(
+                        onClick = viewModel::clearActionMessage,
+                        enabled = !uiState.actionMessage.isNullOrBlank()
+                    ) { Text("Clear") }
+                }
+                uiState.actionMessage?.takeIf { it.isNotBlank() }?.let {
+                    SigningStatusPill(it, SigningStatusTone.Info)
+                }
+            }
         }
 
         if (!uiState.errorMessage.isNullOrBlank()) {
             item {
                 SigningCard {
-                    SigningStatusPill(
-                        text = "Error",
-                        tone = SigningStatusTone.Error
-                    )
-
+                    SigningStatusPill("Error", SigningStatusTone.Error)
                     Text(
                         text = uiState.errorMessage,
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
@@ -101,287 +103,86 @@ fun DraftsScreen(
 
         if (!uiState.isLoading && uiState.errorMessage.isNullOrBlank() && uiState.filteredDrafts.isEmpty()) {
             item {
-                DraftsEmptyCard(
-                    searchQuery = uiState.searchQuery
-                )
-            }
-        }
-
-        if (isExpanded) {
-            items(
-                items = uiState.filteredDrafts.chunked(2),
-                key = { row -> row.first().draftId }
-            ) { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(SigningSpacing.SectionGap)
-                ) {
-                    row.forEach { draft ->
-                        Box(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            DraftCard(
-                                draft = draft,
-                                onResumeDraft = {
-                                    onResumeDraft(draft.draftId)
-                                },
-                                onDeleteDraft = {
-                                    viewModel.deleteDraft(draft.draftId)
-                                }
-                            )
-                        }
-                    }
-
-                    if (row.size == 1) {
-                        Spacer(
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        } else {
-            items(
-                items = uiState.filteredDrafts,
-                key = { draft ->
-                    draft.draftId
-                }
-            ) { draft ->
-                DraftCard(
-                    draft = draft,
-                    onResumeDraft = {
-                        onResumeDraft(draft.draftId)
-                    },
-                    onDeleteDraft = {
-                        viewModel.deleteDraft(draft.draftId)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DraftsActionCard(
-    isLoading: Boolean,
-    searchQuery: String,
-    resultCount: Int,
-    totalCount: Int,
-    actionMessage: String?,
-    onSearchQueryChange: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onOpenForms: () -> Unit,
-    onOpenPendingSync: () -> Unit,
-    onClearActionMessage: () -> Unit
-) {
-    SigningCard {
-        SigningSectionHeader(
-            title = "Draft Controls",
-            subtitle = "$resultCount of $totalCount draft(s) match your current search."
-        )
-
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = {
-                Text("Search drafts")
-            },
-            placeholder = {
-                Text("Example: form title, form ID, draft ID")
-            }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = onOpenForms,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Open Forms",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            OutlinedButton(
-                onClick = onRefresh,
-                modifier = Modifier.weight(1f),
-                enabled = !isLoading
-            ) {
-                Text(
-                    text = if (isLoading) {
-                        "Loading..."
+                SigningEmptyStateCard(
+                    title = "No drafts found",
+                    message = if (uiState.searchQuery.isBlank()) {
+                        "No drafts have been saved yet."
                     } else {
-                        "Refresh Drafts"
-                    },
-                    fontWeight = FontWeight.Bold
+                        "No drafts match '${uiState.searchQuery}'."
+                    }
                 )
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onOpenPendingSync,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Pending Sync",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            TextButton(
-                onClick = onClearActionMessage,
-                modifier = Modifier.weight(1f),
-                enabled = !actionMessage.isNullOrBlank()
-            ) {
-                Text("Clear Message")
-            }
-        }
-
-        if (!actionMessage.isNullOrBlank()) {
-            SigningStatusPill(
-                text = actionMessage,
-                tone = SigningStatusTone.Info
+        items(uiState.filteredDrafts, key = { it.draftId }) { draft ->
+            DraftRow(
+                draft = draft,
+                onResume = { onResumeDraft(draft.draftId) },
+                onDelete = { viewModel.deleteDraft(draft.draftId) }
             )
         }
     }
 }
 
 @Composable
-private fun DraftsEmptyCard(
-    searchQuery: String
-) {
-    val message = if (searchQuery.isBlank()) {
-        "No drafts have been saved yet. Open a form, fill some answers, then press Save Draft."
-    } else {
-        "No drafts match your search: $searchQuery"
-    }
-
-    SigningEmptyStateCard(
-        title = "No drafts found",
-        message = message
-    )
-}
-
-@Composable
-private fun DraftCard(
+private fun DraftRow(
     draft: FormDraftListItem,
-    onResumeDraft: () -> Unit,
-    onDeleteDraft: () -> Unit
+    onResume: () -> Unit,
+    onDelete: () -> Unit
 ) {
     SigningCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = draft.formTitle,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF202124),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Black
                 )
-
                 Text(
-                    text = "Draft ID: ${shortId(draft.draftId)}",
+                    text = "${draft.formId} • ${shortId(draft.draftId)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5B6472)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
             SigningStatusPill(
                 text = draft.sourceType,
-                tone = if (draft.sourceType.equals("SigningJob", ignoreCase = true)) {
+                tone = if (draft.sourceType.equals("SigningJob", true)) {
                     SigningStatusTone.Warning
                 } else {
                     SigningStatusTone.Info
-                }
+                },
+                compact = true
             )
         }
 
         SigningDivider()
-
-        SigningInfoRow(
-            label = "Form ID",
-            value = draft.formId
-        )
-
-        SigningInfoRow(
-            label = "Version",
-            value = draft.formVersion.toString()
-        )
-
-        SigningInfoRow(
-            label = "Answers",
-            value = draft.answerCount.toString()
-        )
-
-        if (!draft.jobId.isNullOrBlank()) {
-            SigningInfoRow(
-                label = "Signing Job",
-                value = shortId(draft.jobId)
-            )
+        SigningInfoRow("Version", draft.formVersion.toString())
+        SigningInfoRow("Answers", draft.answerCount.toString())
+        draft.jobId?.takeIf { it.isNotBlank() }?.let {
+            SigningInfoRow("Signing Job", shortId(it))
         }
-
-        SigningInfoRow(
-            label = "Created",
-            value = formatDateForCard(draft.createdAtUtc)
-        )
-
-        SigningInfoRow(
-            label = "Updated",
-            value = formatDateForCard(draft.updatedAtUtc)
-        )
+        SigningInfoRow("Updated", formatDateForCard(draft.updatedAtUtc))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Button(
-                onClick = onResumeDraft,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Resume Draft",
-                    fontWeight = FontWeight.Bold
-                )
+            Button(onClick = onResume, modifier = Modifier.weight(1f)) {
+                Text("Resume", fontWeight = FontWeight.Bold)
             }
-
-            OutlinedButton(
-                onClick = onDeleteDraft,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Delete Draft",
-                    fontWeight = FontWeight.Bold
-                )
+            OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
+                Text("Delete")
             }
         }
     }
 }
 
-private fun shortId(value: String): String {
-    if (value.length <= 12) {
-        return value
-    }
+private fun shortId(value: String): String =
+    if (value.length <= 12) value else value.take(8) + "..."
 
-    return value.take(8) + "..."
-}
-
-private fun formatDateForCard(value: String): String {
-    if (value.isBlank()) {
-        return "Not yet"
-    }
-
-    return value.take(19).replace("T", " ")
-}
+private fun formatDateForCard(value: String): String =
+    if (value.isBlank()) "Not yet" else value.take(19).replace("T", " ")

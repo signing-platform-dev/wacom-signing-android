@@ -1,36 +1,45 @@
 package com.steven.dynamicformdemo.presentation.navigation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Drafts
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,6 +74,9 @@ import com.steven.dynamicformdemo.presentation.settings.SettingsScreen
 import com.steven.dynamicformdemo.presentation.signingjobs.SigningJobFormRoute
 import com.steven.dynamicformdemo.presentation.signingjobs.SigningJobsScreen
 import com.steven.dynamicformdemo.presentation.submissionhistory.SubmissionHistoryScreen
+import com.steven.dynamicformdemo.ui.theme.AppThemeMode
+import com.steven.dynamicformdemo.ui.theme.ThemePreferenceManager
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,20 +86,17 @@ fun AppNavigation() {
 
     Surface {
         if (currentUser == null) {
-            LoginScreen(
-                onLoginSuccess = {
-                    // AuthSessionManager.currentUser changes automatically.
-                }
-            )
+            LoginScreen(onLoginSuccess = {})
             return@Surface
         }
 
         val navController = rememberNavController()
         val context = LocalContext.current
+        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+        val drawerScope = rememberCoroutineScope()
 
         val pendingSyncViewModel: PendingSyncViewModel = viewModel()
         val draftsViewModel: DraftsViewModel = viewModel()
-
         val pendingSyncState = pendingSyncViewModel.uiState
         val draftsState = draftsViewModel.uiState
 
@@ -95,9 +104,7 @@ fun AppNavigation() {
         val draftCount = draftsState.draftCount
         val offlineWorkCount = unsyncedCount + draftCount
 
-        var showLogoutWarning by remember {
-            mutableStateOf(false)
-        }
+        var showLogoutWarning by remember { mutableStateOf(false) }
 
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
@@ -112,14 +119,17 @@ fun AppNavigation() {
             AuthSessionManager.clearSession()
         }
 
+        fun navigateTopLevel(route: String) {
+            navController.navigateToTopLevelRoute(route)
+            drawerScope.launch { drawerState.close() }
+        }
+
         if (showLogoutWarning) {
             LogoutWarningDialog(
                 offlineWorkCount = offlineWorkCount,
                 unsyncedCount = unsyncedCount,
                 draftCount = draftCount,
-                onDismiss = {
-                    showLogoutWarning = false
-                },
+                onDismiss = { showLogoutWarning = false },
                 onConfirmLogout = {
                     showLogoutWarning = false
                     logoutNow()
@@ -127,81 +137,103 @@ fun AppNavigation() {
             )
         }
 
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "Signing App",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Black
-                        )
-                    },
-                    actions = {
-                        ConnectionStatusChip(
-                            connectionState = connectionState
-                        )
-
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    text = currentUser?.role ?: "User",
-                                    fontWeight = FontWeight.Bold
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                ModalDrawerSheet(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.36f),
+                    drawerContainerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    AppDrawer(
+                        currentRoute = currentRoute,
+                        draftCount = draftCount,
+                        pendingSyncCount = unsyncedCount,
+                        onForms = { navigateTopLevel(AppRoutes.FORM_SELECTION) },
+                        onJobs = { navigateTopLevel(AppRoutes.SIGNING_JOBS) },
+                        onHistory = { navigateTopLevel(AppRoutes.SUBMISSION_HISTORY) },
+                        onDrafts = { navigateTopLevel(AppRoutes.DRAFTS) },
+                        onSync = {
+                            SyncScheduler.requestOneTimeOfflineSync(context)
+                            navigateTopLevel(AppRoutes.PENDING_SYNC)
+                        },
+                        onSettings = { navigateTopLevel(AppRoutes.SETTINGS) }
+                    )
+                }
+            }
+        ) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    TopAppBar(
+                        navigationIcon = {
+                            IconButton(
+                                onClick = {
+                                    drawerScope.launch { drawerState.open() }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Menu,
+                                    contentDescription = "Open navigation"
                                 )
                             }
-                        )
-
-                        TextButton(
-                            onClick = {
-                                if (offlineWorkCount > 0) {
-                                    showLogoutWarning = true
-                                } else {
-                                    logoutNow()
-                                }
+                        },
+                        title = {
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(
+                                    text = "SIGNY",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text(
+                                    text = routeTitle(currentRoute),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Black
+                                )
                             }
-                        ) {
-                            Text("Logout")
-                        }
-                    }
-                )
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                AppSideNavigationRail(
-                    currentRoute = currentRoute,
-                    pendingSyncBadgeCount = unsyncedCount,
-                    draftBadgeCount = draftCount,
-                    onOpenForms = {
-                        navController.navigateToTopLevelRoute(AppRoutes.FORM_SELECTION)
-                    },
-                    onOpenSigningJobs = {
-                        navController.navigateToTopLevelRoute(AppRoutes.SIGNING_JOBS)
-                    },
-                    onOpenSubmissionHistory = {
-                        navController.navigateToTopLevelRoute(AppRoutes.SUBMISSION_HISTORY)
-                    },
-                    onOpenPendingSync = {
-                        SyncScheduler.requestOneTimeOfflineSync(context)
-                        navController.navigateToTopLevelRoute(AppRoutes.PENDING_SYNC)
-                    },
-                    onOpenDrafts = {
-                        navController.navigateToTopLevelRoute(AppRoutes.DRAFTS)
-                    },
-                    onOpenSettings = {
-                        navController.navigateToTopLevelRoute(AppRoutes.SETTINGS)
-                    }
-                )
+                        },
+                        actions = {
+                            ThemeToggleAction()
+                            ConnectionStatusChip(connectionState = connectionState)
 
+                            AssistChip(
+                                onClick = { navigateTopLevel(AppRoutes.SETTINGS) },
+                                label = {
+                                    Text(
+                                        text = currentUser?.role ?: "User",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            )
+
+                            TextButton(
+                                onClick = {
+                                    if (offlineWorkCount > 0) {
+                                        showLogoutWarning = true
+                                    } else {
+                                        logoutNow()
+                                    }
+                                }
+                            ) {
+                                Text("Logout", fontWeight = FontWeight.Bold)
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            titleContentColor = MaterialTheme.colorScheme.onBackground,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                            actionIconContentColor = MaterialTheme.colorScheme.onBackground
+                        )
+                    )
+                }
+            ) { innerPadding ->
                 Surface(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .padding(innerPadding),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     NavHost(
@@ -213,78 +245,52 @@ fun AppNavigation() {
                             val uiState = viewModel.uiState
 
                             when {
-                                uiState.isLoading -> {
-                                    LoadingScreen()
-                                }
-
-                                uiState.errorMessage != null -> {
-                                    ErrorScreen(
-                                        message = uiState.errorMessage
-                                    )
-                                }
-
-                                else -> {
-                                    FormSelectionScreen(
-                                        forms = uiState.filteredForms,
-                                        allFormCount = uiState.forms.size,
-                                        activeFormCount = uiState.activeForms.size,
-                                        searchQuery = uiState.searchQuery,
-                                        showOnlyActive = uiState.showOnlyActive,
-                                        onSearchQueryChange = viewModel::updateSearchQuery,
-                                        onShowOnlyActiveChange = viewModel::updateShowOnlyActive,
-                                        onRefresh = viewModel::loadForms,
-                                        onFormSelected = { form ->
-                                            navController.navigate(
-                                                AppRoutes.dynamicForm(form.formId)
-                                            )
-                                        },
-                                        onOpenSigningJobs = {
-                                            navController.navigateToTopLevelRoute(
-                                                AppRoutes.SIGNING_JOBS
-                                            )
-                                        },
-                                        onOpenSubmissionHistory = {
-                                            navController.navigateToTopLevelRoute(
-                                                AppRoutes.SUBMISSION_HISTORY
-                                            )
-                                        },
-                                        onOpenPendingSync = {
-                                            SyncScheduler.requestOneTimeOfflineSync(context)
-                                            navController.navigateToTopLevelRoute(
-                                                AppRoutes.PENDING_SYNC
-                                            )
-                                        }
-                                    )
-                                }
+                                uiState.isLoading -> LoadingScreen()
+                                uiState.errorMessage != null -> ErrorScreen(
+                                    message = uiState.errorMessage
+                                )
+                                else -> FormSelectionScreen(
+                                    forms = uiState.filteredForms,
+                                    allFormCount = uiState.forms.size,
+                                    activeFormCount = uiState.activeForms.size,
+                                    searchQuery = uiState.searchQuery,
+                                    showOnlyActive = uiState.showOnlyActive,
+                                    onSearchQueryChange = viewModel::updateSearchQuery,
+                                    onShowOnlyActiveChange = viewModel::updateShowOnlyActive,
+                                    onRefresh = viewModel::loadForms,
+                                    onFormSelected = { form ->
+                                        navController.navigate(AppRoutes.dynamicForm(form.formId))
+                                    },
+                                    onOpenSigningJobs = {
+                                        navigateTopLevel(AppRoutes.SIGNING_JOBS)
+                                    },
+                                    onOpenSubmissionHistory = {
+                                        navigateTopLevel(AppRoutes.SUBMISSION_HISTORY)
+                                    },
+                                    onOpenPendingSync = {
+                                        SyncScheduler.requestOneTimeOfflineSync(context)
+                                        navigateTopLevel(AppRoutes.PENDING_SYNC)
+                                    }
+                                )
                             }
                         }
 
                         composable(AppRoutes.SIGNING_JOBS) {
                             SigningJobsScreen(
-                                onClose = {
-                                    navController.navigateToTopLevelRoute(
-                                        AppRoutes.FORM_SELECTION
-                                    )
-                                },
+                                onClose = { navigateTopLevel(AppRoutes.FORM_SELECTION) },
                                 onOpenJob = { jobId ->
-                                    navController.navigate(
-                                        AppRoutes.signingJobForm(jobId)
-                                    )
+                                    navController.navigate(AppRoutes.signingJobForm(jobId))
                                 }
                             )
                         }
 
-                        composable(AppRoutes.SIGNING_JOB_FORM) { backStackEntry ->
-                            val jobId = backStackEntry.arguments
-                                ?.getString("jobId")
-                                .orEmpty()
-
+                        composable(AppRoutes.SIGNING_JOB_FORM) { entry ->
+                            val jobId = entry.arguments?.getString("jobId").orEmpty()
                             SigningJobFormRoute(
                                 jobId = jobId,
                                 onFinished = {
                                     draftsViewModel.loadDrafts()
                                     pendingSyncViewModel.loadPendingSubmissions()
-
                                     navController.popBackStack(
                                         route = AppRoutes.SIGNING_JOBS,
                                         inclusive = false
@@ -299,79 +305,55 @@ fun AppNavigation() {
 
                         composable(AppRoutes.SUBMISSION_HISTORY) {
                             SubmissionHistoryScreen(
-                                onClose = {
-                                    navController.navigateToTopLevelRoute(
-                                        AppRoutes.FORM_SELECTION
-                                    )
-                                }
+                                onClose = { navigateTopLevel(AppRoutes.FORM_SELECTION) }
                             )
                         }
 
                         composable(AppRoutes.PENDING_SYNC) {
                             when {
-                                pendingSyncState.isLoading -> {
-                                    LoadingScreen()
-                                }
-
-                                pendingSyncState.errorMessage != null -> {
-                                    ErrorScreen(
-                                        message = pendingSyncState.errorMessage
-                                    )
-                                }
-
-                                else -> {
-                                    PendingSyncScreen(
-                                        submissions = pendingSyncState.filteredSubmissions,
-                                        waitingCount = pendingSyncState.waitingCount,
-                                        failedCount = pendingSyncState.failedCount,
-                                        syncedCount = pendingSyncState.syncedCount,
-                                        searchQuery = pendingSyncState.searchQuery,
-                                        showWaitingOnly = pendingSyncState.showWaitingOnly,
-                                        isSyncing = pendingSyncState.isSyncing,
-                                        syncMessage = pendingSyncState.syncMessage,
-                                        onSearchQueryChange = pendingSyncViewModel::updateSearchQuery,
-                                        onShowWaitingOnlyChange = pendingSyncViewModel::updateShowWaitingOnly,
-                                        onRefresh = pendingSyncViewModel::loadPendingSubmissions,
-                                        onSyncNow = pendingSyncViewModel::syncNow,
-                                        onClearSyncedItems = pendingSyncViewModel::clearSyncedItems
-                                    )
-                                }
+                                pendingSyncState.isLoading -> LoadingScreen()
+                                pendingSyncState.errorMessage != null -> ErrorScreen(
+                                    message = pendingSyncState.errorMessage
+                                )
+                                else -> PendingSyncScreen(
+                                    submissions = pendingSyncState.filteredSubmissions,
+                                    waitingCount = pendingSyncState.waitingCount,
+                                    failedCount = pendingSyncState.failedCount,
+                                    syncedCount = pendingSyncState.syncedCount,
+                                    searchQuery = pendingSyncState.searchQuery,
+                                    showWaitingOnly = pendingSyncState.showWaitingOnly,
+                                    isSyncing = pendingSyncState.isSyncing,
+                                    syncMessage = pendingSyncState.syncMessage,
+                                    onSearchQueryChange = pendingSyncViewModel::updateSearchQuery,
+                                    onShowWaitingOnlyChange = pendingSyncViewModel::updateShowWaitingOnly,
+                                    onRefresh = pendingSyncViewModel::loadPendingSubmissions,
+                                    onSyncNow = pendingSyncViewModel::syncNow,
+                                    onClearSyncedItems = pendingSyncViewModel::clearSyncedItems
+                                )
                             }
                         }
 
                         composable(AppRoutes.DRAFTS) {
                             DraftsScreen(
                                 viewModel = draftsViewModel,
-                                onOpenForms = {
-                                    navController.navigateToTopLevelRoute(
-                                        AppRoutes.FORM_SELECTION
-                                    )
-                                },
+                                onOpenForms = { navigateTopLevel(AppRoutes.FORM_SELECTION) },
                                 onOpenPendingSync = {
                                     SyncScheduler.requestOneTimeOfflineSync(context)
-                                    navController.navigateToTopLevelRoute(
-                                        AppRoutes.PENDING_SYNC
-                                    )
+                                    navigateTopLevel(AppRoutes.PENDING_SYNC)
                                 },
                                 onResumeDraft = { draftId ->
-                                    navController.navigate(
-                                        AppRoutes.draftForm(draftId)
-                                    )
+                                    navController.navigate(AppRoutes.draftForm(draftId))
                                 }
                             )
                         }
 
-                        composable(AppRoutes.DRAFT_FORM) { backStackEntry ->
-                            val draftId = backStackEntry.arguments
-                                ?.getString("draftId")
-                                .orEmpty()
-
+                        composable(AppRoutes.DRAFT_FORM) { entry ->
+                            val draftId = entry.arguments?.getString("draftId").orEmpty()
                             DraftFormRoute(
                                 draftId = draftId,
                                 onFinished = {
                                     draftsViewModel.loadDrafts()
                                     pendingSyncViewModel.loadPendingSubmissions()
-
                                     navController.popBackStack(
                                         route = AppRoutes.DRAFTS,
                                         inclusive = false
@@ -395,22 +377,18 @@ fun AppNavigation() {
                                 },
                                 onOpenPendingSync = {
                                     SyncScheduler.requestOneTimeOfflineSync(context)
-                                    navController.navigateToTopLevelRoute(AppRoutes.PENDING_SYNC)
+                                    navigateTopLevel(AppRoutes.PENDING_SYNC)
                                 }
                             )
                         }
 
-                        composable(AppRoutes.DYNAMIC_FORM) { backStackEntry ->
-                            val formId = backStackEntry.arguments
-                                ?.getString("formId")
-                                .orEmpty()
-
+                        composable(AppRoutes.DYNAMIC_FORM) { entry ->
+                            val formId = entry.arguments?.getString("formId").orEmpty()
                             DynamicFormRoute(
                                 formId = formId,
                                 onFinished = {
                                     draftsViewModel.loadDrafts()
                                     pendingSyncViewModel.loadPendingSubmissions()
-
                                     navController.popBackStack(
                                         route = AppRoutes.FORM_SELECTION,
                                         inclusive = false
@@ -430,74 +408,100 @@ fun AppNavigation() {
 }
 
 @Composable
-private fun LogoutWarningDialog(
-    offlineWorkCount: Int,
-    unsyncedCount: Int,
+private fun AppDrawer(
+    currentRoute: String?,
     draftCount: Int,
-    onDismiss: () -> Unit,
-    onConfirmLogout: () -> Unit
+    pendingSyncCount: Int,
+    onForms: () -> Unit,
+    onJobs: () -> Unit,
+    onHistory: () -> Unit,
+    onDrafts: () -> Unit,
+    onSync: () -> Unit,
+    onSettings: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Offline work still exists",
-                fontWeight = FontWeight.Black
-            )
-        },
-        text = {
-            Column {
-                Text(
-                    text = "This tablet still has local work saved on it.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+    Column(modifier = Modifier.padding(14.dp)) {
+        Text(
+            text = "SIGNY",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Black
+        )
+        Text(
+            text = "Signing App",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Black
+        )
+        Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = "Unsynced submissions: $unsyncedCount",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
-                )
+        DrawerItem(
+            label = "Forms",
+            icon = Icons.Filled.Description,
+            selected = isFormsRoute(currentRoute),
+            onClick = onForms
+        )
+        DrawerItem(
+            label = "Signing Jobs",
+            icon = Icons.Filled.Work,
+            selected = isJobsRoute(currentRoute),
+            onClick = onJobs
+        )
+        DrawerItem(
+            label = "History",
+            icon = Icons.Filled.History,
+            selected = currentRoute == AppRoutes.SUBMISSION_HISTORY,
+            onClick = onHistory
+        )
+        DrawerItem(
+            label = if (draftCount > 0) "Drafts ($draftCount)" else "Drafts",
+            icon = Icons.Filled.Drafts,
+            selected = currentRoute == AppRoutes.DRAFTS,
+            onClick = onDrafts
+        )
+        DrawerItem(
+            label = if (pendingSyncCount > 0) "Pending Sync ($pendingSyncCount)" else "Pending Sync",
+            icon = Icons.Filled.Sync,
+            selected = currentRoute == AppRoutes.PENDING_SYNC,
+            onClick = onSync
+        )
+        DrawerItem(
+            label = "Settings",
+            icon = Icons.Filled.Settings,
+            selected = currentRoute == AppRoutes.SETTINGS,
+            onClick = onSettings
+        )
+    }
+}
 
-                Text(
-                    text = "Saved drafts: $draftCount",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Total local items: $offlineWorkCount",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Logging out will not delete these items, but the field officer may forget to sync or submit them later.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirmLogout
-            ) {
-                Text("Logout Anyway")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss
-            ) {
-                Text("Stay")
-            }
-        }
+@Composable
+private fun DrawerItem(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    NavigationDrawerItem(
+        label = { Text(label, fontWeight = FontWeight.SemiBold) },
+        selected = selected,
+        onClick = onClick,
+        icon = { Icon(imageVector = icon, contentDescription = null) },
+        modifier = Modifier.padding(vertical = 2.dp)
     )
 }
 
 @Composable
-private fun ConnectionStatusChip(
-    connectionState: ConnectionState
-) {
+private fun ThemeToggleAction() {
+    val isDark = ThemePreferenceManager.currentMode == AppThemeMode.Dark
+    TextButton(onClick = { ThemePreferenceManager.toggle() }) {
+        Text(
+            text = if (isDark) "Light" else "Dark",
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun ConnectionStatusChip(connectionState: ConnectionState) {
     val tone = when (connectionState.status) {
         ConnectionStatus.UNKNOWN -> SigningStatusTone.Neutral
         ConnectionStatus.ONLINE -> SigningStatusTone.Success
@@ -509,7 +513,7 @@ private fun ConnectionStatusChip(
     val label = when (connectionState.status) {
         ConnectionStatus.UNKNOWN -> "Unknown"
         ConnectionStatus.ONLINE -> "Online"
-        ConnectionStatus.OFFLINE_CACHE -> "Offline Cache"
+        ConnectionStatus.OFFLINE_CACHE -> "Offline"
         ConnectionStatus.OFFLINE_NO_CACHE -> "No Cache"
         ConnectionStatus.SYNCING -> "Syncing"
     }
@@ -518,200 +522,68 @@ private fun ConnectionStatusChip(
         text = label,
         tone = tone,
         compact = true,
-        modifier = Modifier.padding(end = 8.dp)
+        modifier = Modifier.padding(end = 6.dp)
     )
 }
 
 @Composable
-private fun AppSideNavigationRail(
-    currentRoute: String?,
-    pendingSyncBadgeCount: Int,
-    draftBadgeCount: Int,
-    onOpenForms: () -> Unit,
-    onOpenSigningJobs: () -> Unit,
-    onOpenSubmissionHistory: () -> Unit,
-    onOpenPendingSync: () -> Unit,
-    onOpenDrafts: () -> Unit,
-    onOpenSettings: () -> Unit
+private fun LogoutWarningDialog(
+    offlineWorkCount: Int,
+    unsyncedCount: Int,
+    draftCount: Int,
+    onDismiss: () -> Unit,
+    onConfirmLogout: () -> Unit
 ) {
-    val isFormsSelected =
-        currentRoute == AppRoutes.FORM_SELECTION ||
-                currentRoute == AppRoutes.DYNAMIC_FORM ||
-                currentRoute == AppRoutes.DRAFT_FORM
-
-    val isJobsSelected =
-        currentRoute == AppRoutes.SIGNING_JOBS ||
-                currentRoute == AppRoutes.SIGNING_JOB_FORM
-
-    val isHistorySelected =
-        currentRoute == AppRoutes.SUBMISSION_HISTORY
-
-    val isPendingSyncSelected =
-        currentRoute == AppRoutes.PENDING_SYNC
-
-    val isDraftsSelected =
-        currentRoute == AppRoutes.DRAFTS
-
-    val isSettingsSelected =
-        currentRoute == AppRoutes.SETTINGS
-
-    NavigationRail(
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
-        Column(
-            modifier = Modifier.padding(top = 14.dp, bottom = 14.dp)
-        ) {
-            Text(
-                text = "SA",
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Black
-            )
-
-            NavigationRailItem(
-                selected = isFormsSelected,
-                onClick = onOpenForms,
-                icon = {
-                    RailIcon(
-                        icon = Icons.Filled.Description,
-                        contentDescription = "Forms"
-                    )
-                },
-                label = {
-                    Text("Forms")
-                },
-                alwaysShowLabel = true
-            )
-
-            NavigationRailItem(
-                selected = isJobsSelected,
-                onClick = onOpenSigningJobs,
-                icon = {
-                    RailIcon(
-                        icon = Icons.Filled.Work,
-                        contentDescription = "Signing Jobs"
-                    )
-                },
-                label = {
-                    Text("Jobs")
-                },
-                alwaysShowLabel = true
-            )
-
-            NavigationRailItem(
-                selected = isHistorySelected,
-                onClick = onOpenSubmissionHistory,
-                icon = {
-                    RailIcon(
-                        icon = Icons.Filled.History,
-                        contentDescription = "Submission History"
-                    )
-                },
-                label = {
-                    Text("History")
-                },
-                alwaysShowLabel = true
-            )
-
-            NavigationRailItem(
-                selected = isDraftsSelected,
-                onClick = onOpenDrafts,
-                icon = {
-                    RailIconWithBadge(
-                        icon = Icons.Filled.Drafts,
-                        contentDescription = "Drafts",
-                        badgeCount = draftBadgeCount
-                    )
-                },
-                label = {
-                    Text("Drafts")
-                },
-                alwaysShowLabel = true
-            )
-
-            NavigationRailItem(
-                selected = isPendingSyncSelected,
-                onClick = onOpenPendingSync,
-                icon = {
-                    RailIconWithBadge(
-                        icon = Icons.Filled.Sync,
-                        contentDescription = "Pending Sync",
-                        badgeCount = pendingSyncBadgeCount
-                    )
-                },
-                label = {
-                    Text("Sync")
-                },
-                alwaysShowLabel = true
-            )
-
-            NavigationRailItem(
-                selected = isSettingsSelected,
-                onClick = onOpenSettings,
-                icon = {
-                    RailIcon(
-                        icon = Icons.Filled.Settings,
-                        contentDescription = "Settings"
-                    )
-                },
-                label = {
-                    Text("Settings")
-                },
-                alwaysShowLabel = true
-            )
-        }
-    }
-}
-
-@Composable
-private fun RailIcon(
-    icon: ImageVector,
-    contentDescription: String
-) {
-    Icon(
-        imageVector = icon,
-        contentDescription = contentDescription
-    )
-}
-
-@Composable
-private fun RailIconWithBadge(
-    icon: ImageVector,
-    contentDescription: String,
-    badgeCount: Int
-) {
-    BadgedBox(
-        badge = {
-            if (badgeCount > 0) {
-                Badge {
-                    Text(
-                        text = if (badgeCount > 99) {
-                            "99+"
-                        } else {
-                            badgeCount.toString()
-                        }
-                    )
-                }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Offline work still exists", fontWeight = FontWeight.Black) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("This tablet still has local work saved on it.")
+                Text("Unsynced submissions: $unsyncedCount", fontWeight = FontWeight.Bold)
+                Text("Saved drafts: $draftCount", fontWeight = FontWeight.Bold)
+                Text("Total local items: $offlineWorkCount", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Logging out will not delete these items, but they should be synced or submitted later.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmLogout) { Text("Logout Anyway") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Stay") }
         }
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription
-        )
+    )
+}
+
+private fun routeTitle(route: String?): String {
+    return when (route) {
+        AppRoutes.FORM_SELECTION, AppRoutes.DYNAMIC_FORM -> "Forms"
+        AppRoutes.SIGNING_JOBS, AppRoutes.SIGNING_JOB_FORM -> "Signing Jobs"
+        AppRoutes.SUBMISSION_HISTORY -> "Submission History"
+        AppRoutes.PENDING_SYNC -> "Pending Sync"
+        AppRoutes.DRAFTS, AppRoutes.DRAFT_FORM -> "Drafts"
+        AppRoutes.SETTINGS -> "Settings"
+        else -> "Signing App"
     }
 }
 
-private fun NavController.navigateToTopLevelRoute(
-    route: String
-) {
-    navigate(route) {
-        popUpTo(AppRoutes.FORM_SELECTION) {
-            inclusive = false
-        }
+private fun isFormsRoute(route: String?): Boolean {
+    return route == AppRoutes.FORM_SELECTION ||
+        route == AppRoutes.DYNAMIC_FORM ||
+        route == AppRoutes.DRAFT_FORM
+}
 
+private fun isJobsRoute(route: String?): Boolean {
+    return route == AppRoutes.SIGNING_JOBS || route == AppRoutes.SIGNING_JOB_FORM
+}
+
+private fun NavController.navigateToTopLevelRoute(route: String) {
+    navigate(route) {
+        popUpTo(AppRoutes.FORM_SELECTION) { inclusive = false }
         launchSingleTop = true
     }
 }

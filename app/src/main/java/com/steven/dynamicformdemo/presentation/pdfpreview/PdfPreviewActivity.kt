@@ -9,8 +9,8 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -49,27 +46,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.RetrofitInstance
+import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
+import com.steven.dynamicformdemo.presentation.common.SigningMetric
 import com.steven.dynamicformdemo.ui.theme.DynamicFormDemoTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-
-private val CalmPrimary = Color(0xFF4F7FAB)
-private val CalmPrimaryDark = Color(0xFF243B63)
-private val CalmPrimarySoft = Color(0xFFEAF2FA)
-
-private val CalmPageBackground = Color(0xFFF7F9FC)
-private val CalmCardBackground = Color(0xFFFFFFFF)
-private val CalmCardBorder = Color(0xFFE1E6ED)
-private val CalmSoftGray = Color(0xFFF0F3F7)
-
-private val CalmMainText = Color(0xFF202124)
-private val CalmSecondaryText = Color(0xFF5B6472)
-
-private val CalmErrorSoft = Color(0xFFFCF2F1)
-private val CalmErrorText = Color(0xFF7F1D1D)
 
 class PdfPreviewActivity : ComponentActivity() {
 
@@ -151,7 +135,7 @@ fun PdfPreviewScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CalmPageBackground)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -162,7 +146,6 @@ fun PdfPreviewScreen(
         ) {
             Text(
                 text = "Back",
-                color = CalmPrimaryDark,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -198,74 +181,21 @@ private fun PdfPreviewHeader(
     submissionId: String,
     pageCount: Int
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CalmPrimaryDark
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            AssistChip(
-                onClick = {},
-                label = {
-                    Text("PDF Record")
-                },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = Color.White.copy(alpha = 0.14f),
-                    labelColor = Color.White
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.22f)
-                )
+    SigningHeaderCard(
+        label = "PDF Record",
+        title = "PDF Preview",
+        subtitle = "Preview the generated submission document before leaving the screen.",
+        metrics = listOf(
+            SigningMetric(
+                label = "Pages",
+                value = pageCount.toString()
+            ),
+            SigningMetric(
+                label = "Submission",
+                value = submissionId.take(8)
             )
-
-            Text(
-                text = "PDF Preview",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                fontWeight = FontWeight.Black
-            )
-
-            Text(
-                text = "Preview the generated submission document before leaving the screen.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.88f)
-            )
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color.White.copy(alpha = 0.12f),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.16f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "$pageCount page(s)",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black
-                    )
-
-                    Text(
-                        text = "Submission: $submissionId",
-                        color = Color.White.copy(alpha = 0.78f),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        }
-    }
+        )
+    )
 }
 
 @Composable
@@ -274,11 +204,11 @@ private fun LoadingPdfCard() {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CalmCardBackground
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = CalmCardBorder
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -286,13 +216,13 @@ private fun LoadingPdfCard() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CircularProgressIndicator(
-                color = CalmPrimary
+                color = MaterialTheme.colorScheme.primary
             )
 
             Text(
                 text = "Downloading and rendering PDF...",
                 style = MaterialTheme.typography.bodyMedium,
-                color = CalmSecondaryText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -306,11 +236,11 @@ private fun ErrorPdfCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CalmErrorSoft
+            containerColor = MaterialTheme.colorScheme.errorContainer
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = CalmErrorText.copy(alpha = 0.16f)
+            color = MaterialTheme.colorScheme.error.copy(alpha = 0.22f)
         )
     ) {
         Column(
@@ -321,13 +251,13 @@ private fun ErrorPdfCard(
                 text = "Could not open PDF",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = CalmErrorText
+                color = MaterialTheme.colorScheme.onErrorContainer
             )
 
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = CalmErrorText
+                color = MaterialTheme.colorScheme.onErrorContainer
             )
         }
     }
@@ -339,18 +269,18 @@ private fun EmptyPdfCard() {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CalmSoftGray
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = CalmCardBorder
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Text(
             text = "No PDF pages were rendered.",
             modifier = Modifier.padding(18.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = CalmSecondaryText
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -371,11 +301,11 @@ fun PdfPageCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CalmCardBackground
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = CalmCardBorder
+            color = MaterialTheme.colorScheme.outlineVariant
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -386,19 +316,19 @@ fun PdfPageCard(
             Text(
                 text = "Page $pageNumber",
                 style = MaterialTheme.typography.titleSmall,
-                color = CalmMainText,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
 
             HorizontalDivider(
-                color = CalmCardBorder
+                color = MaterialTheme.colorScheme.outlineVariant
             )
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = CalmSoftGray,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(18.dp)
                     )
                     .padding(8.dp),
@@ -414,7 +344,7 @@ fun PdfPageCard(
                         )
                         .border(
                             width = 1.dp,
-                            color = CalmCardBorder,
+                            color = MaterialTheme.colorScheme.outlineVariant,
                             shape = RoundedCornerShape(12.dp)
                         ),
                     contentScale = ContentScale.Fit

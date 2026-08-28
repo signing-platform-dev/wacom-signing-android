@@ -1,6 +1,6 @@
 package com.steven.dynamicformdemo.presentation.success
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -27,6 +24,7 @@ import com.steven.dynamicformdemo.data.RealFormRepository
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
+import com.steven.dynamicformdemo.presentation.common.SigningCard
 import com.steven.dynamicformdemo.presentation.common.SigningLayout
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
@@ -41,86 +39,45 @@ fun SubmissionSuccessScreen(
     val context = LocalContext.current
     val isSavedOffline = RealFormRepository.isSavedOfflineResponse(response)
 
-    fun openSubmissionPdfInsideApp() {
-        val intent = PdfPreviewActivity.createIntent(
-            context = context,
-            submissionId = response.submissionId
-        )
-
-        context.startActivity(intent)
-    }
-
-    fun openSubmissionHistory() {
-        val intent = SubmissionHistoryActivity.createIntent(
-            context = context
-        )
-
-        context.startActivity(intent)
-    }
-
     SigningAdaptiveScrollableScreen(
-        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         maxContentWidth = SigningLayout.MaxLoginWidth
     ) { isExpanded ->
-        ReceiptHeader(
-            isSavedOffline = isSavedOffline
-        )
+        ReceiptHeader(isSavedOffline = isSavedOffline)
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                SigningStatusPill(
-                    text = if (isSavedOffline) {
-                        "Saved Offline"
-                    } else {
-                        response.status.ifBlank { "Submitted" }
-                    },
-                    tone = if (isSavedOffline) {
-                        SigningStatusTone.Warning
-                    } else {
-                        SigningStatusTone.Success
-                    }
-                )
+        SigningCard {
+            SigningStatusPill(
+                text = if (isSavedOffline) "Saved Offline" else response.status.ifBlank { "Submitted" },
+                tone = if (isSavedOffline) SigningStatusTone.Warning else SigningStatusTone.Success
+            )
 
+            Text(
+                text = response.message,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (isSavedOffline) {
                 Text(
-                    text = response.message,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = "This record is stored on this tablet and still needs to sync before its server PDF can be opened.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
 
-                if (isSavedOffline) {
-                    Text(
-                        text = "This record is stored on this tablet and still needs to sync before its server PDF can be opened.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            Text(
+                text = if (isSavedOffline) "Local Submission ID" else "Submission ID",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
 
-                HorizontalDivider()
-
+            SelectionContainer {
                 Text(
-                    text = if (isSavedOffline) {
-                        "Local Submission ID"
-                    } else {
-                        "Submission ID"
-                    },
+                    text = response.submissionId,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-
-                SelectionContainer {
-                    Text(
-                        text = response.submissionId,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
             }
         }
 
@@ -129,17 +86,15 @@ fun SubmissionSuccessScreen(
             first = {
                 Button(
                     onClick = {
-                        openSubmissionPdfInsideApp()
+                        context.startActivity(
+                            PdfPreviewActivity.createIntent(context, response.submissionId)
+                        )
                     },
                     enabled = !isSavedOffline && response.submissionId.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (isSavedOffline) {
-                            "PDF Available After Sync"
-                        } else {
-                            "View This PDF"
-                        },
+                        text = if (isSavedOffline) "PDF Available After Sync" else "View This PDF",
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -147,14 +102,11 @@ fun SubmissionSuccessScreen(
             second = {
                 OutlinedButton(
                     onClick = {
-                        openSubmissionHistory()
+                        context.startActivity(SubmissionHistoryActivity.createIntent(context))
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "View Submission History",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("View Submission History", fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -163,68 +115,62 @@ fun SubmissionSuccessScreen(
             onClick = onBackToForms,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Back to Home")
+            Text("Back to Forms")
         }
     }
 }
 
 @Composable
-private fun ReceiptHeader(
-    isSavedOffline: Boolean
-) {
-    Card(
+private fun ReceiptHeader(isSavedOffline: Boolean) {
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                modifier = Modifier.size(60.dp),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.14f)
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = if (isSavedOffline) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                }
             ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = if (isSavedOffline) "!" else "✓",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.headlineMedium,
+                        color = if (isSavedOffline) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onTertiaryContainer
+                        },
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black
                     )
                 }
             }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = if (isSavedOffline) {
-                        "Saved on This Tablet"
-                    } else {
-                        "Submission Successful"
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Black
-                )
+            Text(
+                text = if (isSavedOffline) "Saved on This Tablet" else "Submission Successful",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Black
+            )
 
-                Text(
-                    text = if (isSavedOffline) {
-                        "The backend was unavailable, so this submission was saved locally for later sync."
-                    } else {
-                        "The form was submitted to the backend. You can now preview the generated PDF record."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
-                )
-            }
+            Text(
+                text = if (isSavedOffline) {
+                    "The backend was unavailable, so this submission was saved locally for later sync."
+                } else {
+                    "The form was submitted to the backend. You can now preview the generated PDF record."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

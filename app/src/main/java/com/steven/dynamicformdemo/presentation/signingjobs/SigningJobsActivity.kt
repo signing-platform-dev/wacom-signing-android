@@ -8,12 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -21,8 +19,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,45 +35,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.RealFormRepository
 import com.steven.dynamicformdemo.data.SigningJobListItem
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveLazyScreen
-import com.steven.dynamicformdemo.presentation.common.SigningAdaptivePair
+import com.steven.dynamicformdemo.presentation.common.SigningCard
+import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
+import com.steven.dynamicformdemo.presentation.common.SigningMetric
+import com.steven.dynamicformdemo.presentation.common.SigningSectionHeader
+import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
+import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
 import com.steven.dynamicformdemo.ui.theme.DynamicFormDemoTheme
 import kotlinx.coroutines.launch
-
-private val CalmPrimary = Color(0xFF4F7FAB)
-private val CalmPrimaryDark = Color(0xFF243B63)
-private val CalmPrimarySoft = Color(0xFFEAF2FA)
-private val CalmPageBackground = Color(0xFFF7F9FC)
-private val CalmCardBackground = Color(0xFFFFFFFF)
-private val CalmCardBorder = Color(0xFFE1E6ED)
-private val CalmSoftGray = Color(0xFFF0F3F7)
-private val CalmMainText = Color(0xFF202124)
-private val CalmSecondaryText = Color(0xFF5B6472)
-private val CalmMutedText = Color(0xFF737B88)
-private val CalmSuccessSoft = Color(0xFFF2F8F5)
-private val CalmSuccessText = Color(0xFF14532D)
-private val CalmInfoSoft = Color(0xFFEAF2FA)
-private val CalmInfoText = Color(0xFF243B63)
-private val CalmNeutralSoft = Color(0xFFF0F3F7)
-private val CalmNeutralText = Color(0xFF3F4A5A)
-private val CalmErrorSoft = Color(0xFFFCF2F1)
-private val CalmErrorText = Color(0xFF7F1D1D)
-private val CalmWarningSoft = Color(0xFFFFF7E8)
-private val CalmWarningText = Color(0xFF7A4A00)
-
-private val serverLifecycleStates = setOf(
-    "Pending",
-    "InProgress",
-    "Completed",
-    "Failed",
-    "Cancelled"
-)
 
 class SigningJobsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,7 +80,7 @@ fun SigningJobsScreen(
     onClose: () -> Unit,
     onOpenJob: (String) -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     var initialLoading by remember { mutableStateOf(true) }
     var refreshing by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf("") }
@@ -143,32 +114,28 @@ fun SigningJobsScreen(
     val activeCount = jobs.count { isActiveServerState(it.status) }
     val completedCount = jobs.count { it.status.equals("Completed", true) }
     val failedCount = jobs.count { it.status.equals("Failed", true) }
-    val cancelledCount = jobs.count { it.status.equals("Cancelled", true) }
     val filteredJobs = jobs
         .filter { matchesStatusFilter(it, selectedStatusFilter) }
         .filter { matchesSearchQuery(it, searchQuery) }
 
     SigningAdaptiveLazyScreen(
-        modifier = Modifier.background(CalmPageBackground)
+        modifier = Modifier.background(MaterialTheme.colorScheme.background)
     ) { isExpanded ->
         item {
-            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-                Text("Back to Home", color = CalmPrimaryDark, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        item {
-            HeaderCard(
-                isExpanded = isExpanded,
-                activeCount = activeCount,
-                completedCount = completedCount,
-                failedCount = failedCount,
-                cancelledCount = cancelledCount
+            SigningHeaderCard(
+                label = "Assigned Work",
+                title = "Signing Jobs",
+                subtitle = "Open active signing requests and track the authoritative server status.",
+                metrics = listOf(
+                    SigningMetric("Active", activeCount.toString()),
+                    SigningMetric("Completed", completedCount.toString()),
+                    SigningMetric("Failed", failedCount.toString())
+                )
             )
         }
 
         item {
-            SearchAndFilterCard(
+            SigningJobsFilterPanel(
                 searchQuery = searchQuery,
                 selectedStatusFilter = selectedStatusFilter,
                 resultCount = filteredJobs.size,
@@ -176,109 +143,104 @@ fun SigningJobsScreen(
                 onSearchChange = { searchQuery = it },
                 onFilterChange = { selectedStatusFilter = it },
                 onClear = { searchQuery = "" },
-                onRefresh = { coroutineScope.launch { loadJobs(isRefresh = true) } }
+                onRefresh = { scope.launch { loadJobs(isRefresh = true) } }
             )
         }
 
         if (initialLoading) {
-            item { LoadingCard() }
+            item {
+                SigningCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator()
+                        Column {
+                            Text(
+                                "Loading signing requests",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Getting the latest server-assigned work.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         if (loadError.isNotBlank() && jobs.isEmpty()) {
-            item { MessageCard("Could not load assigned work", loadError, MessageTone.ERROR) }
+            item {
+                SigningMessageCard(
+                    title = "Could not load assigned work",
+                    message = loadError,
+                    tone = SigningStatusTone.Error
+                )
+            }
         }
 
         if (refreshError.isNotBlank() && jobs.isNotEmpty()) {
             item {
-                MessageCard(
-                    "Latest refresh failed",
-                    "The previously loaded signing requests are still shown. $refreshError",
-                    MessageTone.WARNING
+                SigningMessageCard(
+                    title = "Latest refresh failed",
+                    message = "Previously loaded signing requests remain visible. $refreshError",
+                    tone = SigningStatusTone.Warning
                 )
             }
         }
 
         if (!initialLoading && loadError.isBlank() && filteredJobs.isEmpty()) {
             item {
-                MessageCard(
-                    "No signing requests found",
-                    if (searchQuery.isBlank()) {
+                SigningMessageCard(
+                    title = "No signing requests found",
+                    message = if (searchQuery.isBlank()) {
                         "There are no requests matching the ${selectedStatusFilter.label} filter."
                     } else {
                         "No request matches '$searchQuery' with the ${selectedStatusFilter.label} filter."
                     },
-                    MessageTone.NEUTRAL
+                    tone = SigningStatusTone.Neutral
                 )
             }
         }
 
-        items(filteredJobs, key = { it.jobId }) { job ->
-            SigningJobCard(job = job, onOpenJob = { onOpenJob(job.jobId) })
+        if (filteredJobs.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Signing Requests",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Black
+                )
+            }
+
+            if (isExpanded) {
+                item { SigningJobsTableHeader() }
+            }
+
+            items(filteredJobs, key = { it.jobId }) { job ->
+                SigningJobRow(
+                    job = job,
+                    isExpanded = isExpanded,
+                    onOpenJob = { onOpenJob(job.jobId) }
+                )
+            }
         }
-    }
-}
 
-@Composable
-private fun HeaderCard(
-    isExpanded: Boolean,
-    activeCount: Int,
-    completedCount: Int,
-    failedCount: Int,
-    cancelledCount: Int
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = CalmPrimaryDark)
-    ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text("Signing Requests", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text("Assigned Work", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-            Text(
-                "Server workflow states are shown separately from local drafts and Pending Sync submissions.",
-                color = Color.White.copy(alpha = 0.88f),
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            SigningAdaptivePair(
-                isExpanded = isExpanded,
-                first = {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HeaderMetric("Active", activeCount, Modifier.weight(1f))
-                        HeaderMetric("Completed", completedCount, Modifier.weight(1f))
-                    }
-                },
-                second = {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HeaderMetric("Failed", failedCount, Modifier.weight(1f))
-                        HeaderMetric("Cancelled", cancelledCount, Modifier.weight(1f))
-                    }
+        if (!isExpanded) {
+            item {
+                OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                    Text("Back to Forms")
                 }
-            )
+            }
         }
     }
 }
 
 @Composable
-private fun HeaderMetric(label: String, value: Int, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
-    ) {
-        Column(modifier = Modifier.padding(13.dp)) {
-            Text(value.toString(), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            Text(label, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun SearchAndFilterCard(
+private fun SigningJobsFilterPanel(
     searchQuery: String,
     selectedStatusFilter: JobStatusFilter,
     resultCount: Int,
@@ -288,209 +250,197 @@ private fun SearchAndFilterCard(
     onClear: () -> Unit,
     onRefresh: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CalmCardBackground),
-        border = BorderStroke(1.dp, CalmCardBorder)
-    ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Find a Signing Request", style = MaterialTheme.typography.titleLarge, color = CalmMainText, fontWeight = FontWeight.Black)
-            Text("$resultCount loaded request(s) match the current search and filter.", color = CalmSecondaryText)
+    SigningCard {
+        SigningSectionHeader(
+            title = "Filter signing jobs",
+            subtitle = "$resultCount loaded request(s) match the current search and filter."
+        )
 
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Search signing requests") },
-                placeholder = { Text("Title, customer, job ID, form ID, reference, or server status") }
-            )
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Search signing jobs") },
+            placeholder = { Text("Title, customer, job ID, form ID, or reference...") }
+        )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Filter(JobStatusFilter.ACTIVE, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                    Filter(JobStatusFilter.PENDING, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                    Filter(JobStatusFilter.IN_PROGRESS, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Filter(JobStatusFilter.COMPLETED, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                    Filter(JobStatusFilter.FAILED, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                    Filter(JobStatusFilter.CANCELLED, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                }
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Filter(JobStatusFilter.ALL, selectedStatusFilter, onFilterChange, Modifier.weight(1f))
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            listOf(
+                JobStatusFilter.ACTIVE,
+                JobStatusFilter.PENDING,
+                JobStatusFilter.IN_PROGRESS,
+                JobStatusFilter.COMPLETED,
+                JobStatusFilter.FAILED,
+                JobStatusFilter.ALL
+            ).forEach { filter ->
+                FilterChip(
+                    selected = selectedStatusFilter == filter,
+                    onClick = { onFilterChange(filter) },
+                    label = { Text(filter.label) }
+                )
             }
+        }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = onClear, enabled = searchQuery.isNotBlank()) { Text("Clear Search") }
-                TextButton(onClick = onRefresh, enabled = !refreshing) { Text(if (refreshing) "Refreshing…" else "Refresh") }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onClear, enabled = searchQuery.isNotBlank()) {
+                Text("Clear")
+            }
+            Button(onClick = onRefresh, enabled = !refreshing) {
+                Text(if (refreshing) "Refreshing..." else "Refresh", fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
 @Composable
-private fun Filter(
-    filter: JobStatusFilter,
-    selected: JobStatusFilter,
-    onSelect: (JobStatusFilter) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilterChip(
+private fun SigningJobsTableHeader() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TableLabel("REQUEST", Modifier.weight(0.42f))
+            TableLabel("FORM", Modifier.weight(0.20f))
+            TableLabel("STATUS", Modifier.weight(0.18f))
+            TableLabel("ACTION", Modifier.weight(0.20f))
+        }
+    }
+}
+
+@Composable
+private fun TableLabel(text: String, modifier: Modifier) {
+    Text(
+        text = text,
         modifier = modifier,
-        selected = selected == filter,
-        onClick = { onSelect(filter) },
-        label = { Text(filter.label, fontWeight = FontWeight.SemiBold) },
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = CalmPrimarySoft),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected == filter,
-            borderColor = CalmCardBorder,
-            selectedBorderColor = CalmPrimary.copy(alpha = 0.4f)
-        )
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.Black
     )
 }
 
 @Composable
-private fun LoadingCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CalmCardBackground),
-        border = BorderStroke(1.dp, CalmCardBorder)
-    ) {
-        Row(modifier = Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(color = CalmPrimary)
-            Column {
-                Text("Loading signing requests", fontWeight = FontWeight.Bold, color = CalmMainText)
-                Text("Getting the latest server-assigned work.", color = CalmSecondaryText)
-            }
-        }
-    }
-}
-
-private enum class MessageTone { ERROR, WARNING, NEUTRAL }
-
-@Composable
-private fun MessageCard(title: String, message: String, tone: MessageTone) {
-    val container = when (tone) {
-        MessageTone.ERROR -> CalmErrorSoft
-        MessageTone.WARNING -> CalmWarningSoft
-        MessageTone.NEUTRAL -> CalmSoftGray
-    }
-    val text = when (tone) {
-        MessageTone.ERROR -> CalmErrorText
-        MessageTone.WARNING -> CalmWarningText
-        MessageTone.NEUTRAL -> CalmNeutralText
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = container),
-        border = BorderStroke(1.dp, text.copy(alpha = 0.18f))
-    ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = text, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-            Text(message, color = text, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
 fun SigningJobCard(job: SigningJobListItem, onOpenJob: () -> Unit) {
-    val knownStatus = canonicalServerStatus(job.status)
-    val canOpen = knownStatus == "Pending" || knownStatus == "InProgress"
-    val terminal = knownStatus == "Completed" || knownStatus == "Failed" || knownStatus == "Cancelled"
+    SigningJobRow(job = job, isExpanded = false, onOpenJob = onOpenJob)
+}
+
+@Composable
+private fun SigningJobRow(
+    job: SigningJobListItem,
+    isExpanded: Boolean,
+    onOpenJob: () -> Unit
+) {
+    val status = canonicalServerStatus(job.status)
+    val canOpen = status == "Pending" || status == "InProgress"
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CalmCardBackground),
-        border = BorderStroke(1.dp, CalmCardBorder)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(48.dp).background(CalmPrimarySoft, RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center
+        if (isExpanded) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(0.42f)) {
+                    Text(
+                        text = job.title,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = job.customerName?.takeIf { it.isNotBlank() } ?: shortId(job.jobId),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = job.formId,
+                    modifier = Modifier.weight(0.20f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(modifier = Modifier.weight(0.18f)) {
+                    SigningStatusPill(status, statusTone(status), compact = true)
+                }
+                Row(modifier = Modifier.weight(0.20f)) {
+                    Button(onClick = onOpenJob, enabled = canOpen) {
+                        Text(if (canOpen) "Open" else "Closed")
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(job.title.trim().take(1).ifBlank { "S" }.uppercase(), color = CalmPrimaryDark, fontWeight = FontWeight.Black)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            job.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${job.formId} • ${job.customerName.orEmpty()}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    SigningStatusPill(status, statusTone(status), compact = true)
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(job.title, style = MaterialTheme.typography.titleMedium, color = CalmMainText, fontWeight = FontWeight.Black)
-                    Text("Job ID: ${job.jobId}", style = MaterialTheme.typography.bodySmall, color = CalmSecondaryText)
+
+                job.externalReference?.takeIf { it.isNotBlank() }?.let { reference ->
+                    Text(
+                        text = "Reference: $reference",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
-                StatusPill(job.status)
-            }
 
-            HorizontalDivider(color = CalmCardBorder)
-            InfoRow("Form", job.formId)
-            if (!job.customerName.isNullOrBlank()) InfoRow("Customer", job.customerName)
-            if (!job.externalReference.isNullOrBlank()) InfoRow("Reference", job.externalReference)
-            InfoRow("Created", formatDateForCard(job.createdAtUtc))
-            InfoRow("Updated", formatDateForCard(job.updatedAtUtc))
-
-            if (knownStatus == null) {
-                MessageCard(
-                    "Unrecognized server status",
-                    "This cached/request status is not part of the reviewed workflow contract. The app will not open or retry it automatically.",
-                    MessageTone.WARNING
-                )
-            } else if (terminal) {
-                Text(
-                    "This is a terminal server record. It is not reopened or retried in place.",
-                    color = CalmSecondaryText,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-
-            Button(onClick = onOpenJob, enabled = canOpen, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    when (knownStatus) {
-                        "Pending" -> "Start Signing"
-                        "InProgress" -> "Continue Signing"
-                        "Completed" -> "Completed"
-                        "Failed" -> "Failed — New Request Required"
-                        "Cancelled" -> "Cancelled"
-                        else -> "Unavailable"
-                    },
-                    fontWeight = FontWeight.Bold
-                )
+                Button(
+                    onClick = onOpenJob,
+                    enabled = canOpen,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (canOpen) "Open Signing Job" else "Terminal Record")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun StatusPill(status: String) {
-    val canonical = canonicalServerStatus(status)
-    val colors = when (canonical) {
-        "Completed" -> CalmSuccessSoft to CalmSuccessText
-        "Failed" -> CalmErrorSoft to CalmErrorText
-        "Cancelled" -> CalmNeutralSoft to CalmNeutralText
-        "Pending", "InProgress" -> CalmInfoSoft to CalmInfoText
-        else -> CalmWarningSoft to CalmWarningText
-    }
-    Surface(shape = RoundedCornerShape(999.dp), color = colors.first, border = BorderStroke(1.dp, colors.second.copy(alpha = 0.18f))) {
+private fun SigningMessageCard(
+    title: String,
+    message: String,
+    tone: SigningStatusTone
+) {
+    SigningCard {
+        SigningStatusPill(text = title, tone = tone)
         Text(
-            text = when (canonical) {
-                "InProgress" -> "In Progress"
-                null -> "Unknown"
-                else -> canonical
-            },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            color = colors.second,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold
+            text = message,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium
         )
-    }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("$label:", modifier = Modifier.weight(0.35f), color = CalmMutedText, fontWeight = FontWeight.Bold)
-        Text(value, modifier = Modifier.weight(0.65f), color = CalmMainText, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -500,41 +450,62 @@ private enum class JobStatusFilter(val label: String) {
     IN_PROGRESS("In Progress"),
     COMPLETED("Completed"),
     FAILED("Failed"),
-    CANCELLED("Cancelled"),
     ALL("All")
 }
 
-private fun canonicalServerStatus(status: String): String? {
-    return serverLifecycleStates.firstOrNull { it.equals(status.trim(), ignoreCase = true) }
-}
-
-private fun isActiveServerState(status: String): Boolean {
-    val canonical = canonicalServerStatus(status)
-    return canonical == "Pending" || canonical == "InProgress"
-}
-
 private fun matchesStatusFilter(job: SigningJobListItem, filter: JobStatusFilter): Boolean {
-    val canonical = canonicalServerStatus(job.status)
+    val status = canonicalServerStatus(job.status)
     return when (filter) {
-        JobStatusFilter.ACTIVE -> canonical == "Pending" || canonical == "InProgress"
-        JobStatusFilter.PENDING -> canonical == "Pending"
-        JobStatusFilter.IN_PROGRESS -> canonical == "InProgress"
-        JobStatusFilter.COMPLETED -> canonical == "Completed"
-        JobStatusFilter.FAILED -> canonical == "Failed"
-        JobStatusFilter.CANCELLED -> canonical == "Cancelled"
+        JobStatusFilter.ACTIVE -> status == "Pending" || status == "InProgress"
+        JobStatusFilter.PENDING -> status == "Pending"
+        JobStatusFilter.IN_PROGRESS -> status == "InProgress"
+        JobStatusFilter.COMPLETED -> status == "Completed"
+        JobStatusFilter.FAILED -> status == "Failed"
         JobStatusFilter.ALL -> true
     }
 }
 
 private fun matchesSearchQuery(job: SigningJobListItem, query: String): Boolean {
-    val clean = query.trim()
-    if (clean.isBlank()) return true
-    return job.title.contains(clean, true) ||
-        job.jobId.contains(clean, true) ||
-        job.formId.contains(clean, true) ||
-        job.status.contains(clean, true) ||
-        job.customerName.orEmpty().contains(clean, true) ||
-        job.externalReference.orEmpty().contains(clean, true)
+    val needle = query.trim()
+    if (needle.isBlank()) return true
+
+    return listOf(
+        job.title,
+        job.customerName.orEmpty(),
+        job.jobId,
+        job.formId,
+        job.externalReference.orEmpty(),
+        job.status
+    ).any { it.contains(needle, ignoreCase = true) }
 }
 
-private fun formatDateForCard(value: String): String = if (value.isBlank()) "Unknown" else value.take(10)
+private fun isActiveServerState(status: String): Boolean {
+    val normalized = canonicalServerStatus(status)
+    return normalized == "Pending" || normalized == "InProgress"
+}
+
+private fun canonicalServerStatus(status: String): String {
+    return when {
+        status.equals("Pending", true) -> "Pending"
+        status.equals("InProgress", true) || status.equals("In Progress", true) -> "InProgress"
+        status.equals("Completed", true) -> "Completed"
+        status.equals("Failed", true) -> "Failed"
+        status.equals("Cancelled", true) -> "Cancelled"
+        else -> status.ifBlank { "Unknown" }
+    }
+}
+
+private fun statusTone(status: String): SigningStatusTone {
+    return when (status) {
+        "Completed" -> SigningStatusTone.Success
+        "Failed" -> SigningStatusTone.Error
+        "Cancelled" -> SigningStatusTone.Neutral
+        "Pending" -> SigningStatusTone.Warning
+        "InProgress" -> SigningStatusTone.Info
+        else -> SigningStatusTone.Neutral
+    }
+}
+
+private fun shortId(value: String): String {
+    return if (value.length <= 12) value else value.take(8) + "..."
+}
