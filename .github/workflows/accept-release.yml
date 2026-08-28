@@ -25,6 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 10
+    env:
+      RELEASE_SHA: ${{ inputs.release_sha }}
+      PHYSICAL_RESULT: ${{ inputs.physical_result }}
+      EVIDENCE_REFERENCE: ${{ inputs.evidence_reference }}
     steps:
       - name: Validate physical acceptance declaration
         shell: bash
@@ -33,15 +37,15 @@ jobs:
             echo "Physical acceptance must be recorded from main."
             exit 1
           fi
-          if [[ ! "${{ inputs.release_sha }}" =~ ^[0-9a-f]{40}$ ]]; then
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "release_sha must be a full lowercase 40-character Git commit SHA."
             exit 1
           fi
-          if [[ "${{ inputs.physical_result }}" != "PASS" ]]; then
+          if [[ "$PHYSICAL_RESULT" != "PASS" ]]; then
             echo "Physical acceptance was not declared PASS."
             exit 1
           fi
-          if [[ -z "${{ inputs.evidence_reference }}" ]]; then
+          if [[ -z "$EVIDENCE_REFERENCE" ]]; then
             echo "An evidence reference is required."
             exit 1
           fi
@@ -51,7 +55,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
         run: |
           run_id="$(gh run list \
             --repo "$GITHUB_REPOSITORY" \
@@ -83,23 +86,23 @@ jobs:
       - name: Check main ancestry
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "${{ inputs.release_sha }}"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           git fetch origin main --no-tags
           git merge-base --is-ancestor HEAD origin/main
 
       - name: Create acceptance record
         shell: bash
         run: |
-          cat > android-physical-acceptance.txt <<EOF
-          platform=android
-          release_sha=${{ inputs.release_sha }}
-          signed_build_run_id=${{ steps.build.outputs.run_id }}
-          physical_device=DTH-A116
-          result=PASS
-          evidence_reference=${{ inputs.evidence_reference }}
-          recorded_by=${{ github.actor }}
-          recorded_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          EOF
+          {
+            printf 'platform=android\n'
+            printf 'release_sha=%s\n' "$RELEASE_SHA"
+            printf 'signed_build_run_id=%s\n' "${{ steps.build.outputs.run_id }}"
+            printf 'physical_device=DTH-A116\n'
+            printf 'result=PASS\n'
+            printf 'evidence_reference=%s\n' "$EVIDENCE_REFERENCE"
+            printf 'recorded_by=%s\n' "$GITHUB_ACTOR"
+            printf 'recorded_at_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > android-physical-acceptance.txt
 
       - name: Preserve physical acceptance evidence record
         uses: actions/upload-artifact@v4
