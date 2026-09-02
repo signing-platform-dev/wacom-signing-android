@@ -154,7 +154,7 @@ fun SubmissionHistoryScreen(
             SigningHeaderCard(
                 label = "Server Records",
                 title = "Submission History",
-                subtitle = "Review submissions returned by the backend and open their generated PDF records.",
+                subtitle = "Review submissions by signer and open their generated PDF records.",
                 metrics = listOf(
                     SigningMetric(
                         label = "Loaded Records",
@@ -330,15 +330,26 @@ fun SubmissionHistoryCard(
     submission: FormSubmissionListItem,
     onViewPdf: () -> Unit
 ) {
+    val signerName = submission.signerName?.trim().orEmpty()
+
     SigningCard {
         SigningSectionHeader(
-            title = submission.formId,
-            subtitle = "Submitted ${formatDateForCard(submission.submittedAtUtc)}"
+            title = signerName.ifBlank { submission.formId },
+            subtitle = if (signerName.isBlank()) {
+                "${submission.formId} · submitted ${formatDateForCard(submission.submittedAtUtc)}"
+            } else {
+                "${submission.formId} · submitted ${formatDateForCard(submission.submittedAtUtc)}"
+            }
         )
 
         SigningStatusPill(
             text = "Server Record",
             tone = SigningStatusTone.Info
+        )
+
+        SigningInfoRow(
+            label = "Signer",
+            value = signerName.ifBlank { "Unnamed / legacy record" }
         )
 
         SigningInfoRow(

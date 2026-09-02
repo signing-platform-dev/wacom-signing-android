@@ -28,7 +28,7 @@ interface FormApiService {
         @Body submission: FormSubmission
     ): SubmissionResponse
 
-    @GET("api/form-submissions")
+    @GET("api/submission-directory")
     suspend fun getSubmissions(): List<FormSubmissionListItem>
 
     @GET("api/signing-jobs")
