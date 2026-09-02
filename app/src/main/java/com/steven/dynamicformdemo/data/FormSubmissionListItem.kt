@@ -10,6 +10,7 @@ data class FormSubmissionListItem(
     val submissionId: String,
     val formId: String,
     val formVersion: Int,
-    val answersJson: String,
+    val answersJson: String = "",
+    val signerName: String? = null,
     val submittedAtUtc: String
 )
