@@ -36,6 +36,7 @@ import com.steven.dynamicformdemo.data.RealFormRepository
 import com.steven.dynamicformdemo.data.SigningJobDetails
 import com.steven.dynamicformdemo.data.SubmissionResponse
 import com.steven.dynamicformdemo.data.UpdateSigningJobStatusRequest
+import com.steven.dynamicformdemo.data.semanticSignerNamePrefill
 import com.steven.dynamicformdemo.presentation.common.SigningAdaptiveScrollableScreen
 import com.steven.dynamicformdemo.ui.DynamicFormScreen
 import com.steven.dynamicformdemo.ui.theme.DynamicFormDemoTheme
@@ -165,15 +166,8 @@ fun SigningJobFormRoute(
         return
     }
 
-    val signerName = currentJob.customerName?.trim().orEmpty()
-    val semanticPrefillAnswers = remember(currentForm, signerName) {
-        if (signerName.isBlank()) {
-            emptyMap()
-        } else {
-            currentForm.fields
-                .filter { field -> field.prefillSource == "signer.name" }
-                .associate { field -> field.id to signerName }
-        }
+    val semanticPrefillAnswers = remember(currentForm, currentJob.customerName) {
+        semanticSignerNamePrefill(currentForm, currentJob.customerName)
     }
 
     DynamicFormScreen(
