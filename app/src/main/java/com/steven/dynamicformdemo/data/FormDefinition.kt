@@ -17,5 +17,6 @@ data class FormField(
     val label: String,
     val type: String,
     val required: Boolean,
-    val options: List<String> = emptyList()
+    val options: List<String> = emptyList(),
+    val prefillSource: String? = null
 )
