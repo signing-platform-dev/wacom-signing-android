@@ -165,8 +165,20 @@ fun SigningJobFormRoute(
         return
     }
 
+    val signerName = currentJob.customerName?.trim().orEmpty()
+    val semanticPrefillAnswers = remember(currentForm, signerName) {
+        if (signerName.isBlank()) {
+            emptyMap()
+        } else {
+            currentForm.fields
+                .filter { field -> field.prefillSource == "signer.name" }
+                .associate { field -> field.id to signerName }
+        }
+    }
+
     DynamicFormScreen(
         form = currentForm,
+        initialAnswers = semanticPrefillAnswers,
         draftJobId = currentJob.jobId,
         draftSourceType = "SigningJob",
         onSubmit = { submission ->
