@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.steven.dynamicformdemo.auth.AuthSessionManager
 import com.steven.dynamicformdemo.data.RealFormRepository
+import com.steven.dynamicformdemo.data.local.AppDatabase
 
 class OfflineSyncWorker(
     appContext: Context,
@@ -17,6 +18,17 @@ class OfflineSyncWorker(
         return try {
             AuthSessionManager.initialize(applicationContext)
             RealFormRepository.initialize(applicationContext)
+
+            /*
+                A process/power interruption can leave a row marked Syncing.
+                Recover it before counting work. The same durable client UUID
+                is replayed, so Cloud can return the original result if the
+                earlier request actually committed.
+            */
+            AppDatabase
+                .getInstance(applicationContext)
+                .pendingSubmissionDao()
+                .recoverInterruptedSyncs()
 
             val token = AuthSessionManager.getToken()
 
