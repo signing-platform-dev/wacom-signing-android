@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-release
@@ -35,8 +36,36 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout
+      - name: Require successful CI for this exact commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          successful_runs="$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow ci.yml \
+            --commit "$GITHUB_SHA" \
+            --status success \
+            --limit 1 \
+            --json databaseId \
+            --jq 'length')"
+          if [[ "$successful_runs" != "1" ]]; then
+            echo "No successful CI workflow exists for $GITHUB_SHA." >&2
+            exit 1
+          fi
+
+      - name: Checkout exact main candidate
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify candidate is current main
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch origin main --no-tags
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
 
       - name: Set up Java
         uses: actions/setup-java@v4
