@@ -42,6 +42,26 @@ interface PendingSubmissionDao {
         failedStatus: String = SyncStatus.FAILED
     ): Int
 
+    /*
+        A Syncing row means the previous process started an upload but never
+        recorded the outcome. On the next worker run we move it back to Pending.
+        The stable clientSubmissionId makes replay safe against a Cloud commit
+        whose response was lost before the process stopped.
+    */
+    @Query(
+        """
+        UPDATE pending_submissions
+        SET syncStatus = :pendingStatus,
+            failureReason = :recoveryReason
+        WHERE syncStatus = :syncingStatus
+        """
+    )
+    suspend fun recoverInterruptedSyncs(
+        syncingStatus: String = SyncStatus.SYNCING,
+        pendingStatus: String = SyncStatus.PENDING,
+        recoveryReason: String = "Previous sync was interrupted. Safe retry is pending."
+    ): Int
+
     @Query(
         """
         SELECT * FROM pending_submissions

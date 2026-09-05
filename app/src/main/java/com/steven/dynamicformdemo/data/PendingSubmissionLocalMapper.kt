@@ -21,8 +21,19 @@ object PendingSubmissionLocalMapper {
     ): PendingSubmissionEntity {
         val now = Instant.now().toString()
 
+        /*
+            The repository historically generated localSubmissionId only after
+            the first network failure. Stage 4E instead keeps the UUID that was
+            already sent to Cloud on that first attempt. This closes the
+            "server committed but response was lost" duplication window without
+            requiring a Room schema change.
+        */
+        val durableSubmissionId = clientSubmissionId.ifBlank {
+            localSubmissionId
+        }
+
         return PendingSubmissionEntity(
-            localSubmissionId = localSubmissionId,
+            localSubmissionId = durableSubmissionId,
             serverSubmissionId = null,
             jobId = jobId,
             formId = formId,
@@ -43,7 +54,8 @@ object PendingSubmissionLocalMapper {
             formId = formId,
             formVersion = formVersion,
             answers = answers,
-            jobId = jobId
+            jobId = jobId,
+            clientSubmissionId = localSubmissionId
         )
     }
 
