@@ -40,6 +40,11 @@ object SyncScheduler {
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
+
+        // Also try once as soon as the app starts and network is available.
+        // This is what turns an interrupted Syncing row back into retryable
+        // work promptly instead of waiting for the next 15-minute interval.
+        requestOneTimeOfflineSync(context)
     }
 
     fun requestOneTimeOfflineSync(context: Context) {
