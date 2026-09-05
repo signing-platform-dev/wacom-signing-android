@@ -1,0 +1,113 @@
+name: Record Android Physical Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Full 40-character SHA physically tested on the approved DTH tablet
+        required: true
+        type: string
+      physical_result:
+        description: Type PASS only after completing the DTH physical acceptance checklist
+        required: true
+        type: string
+      evidence_reference:
+        description: Non-secret reference to the test record, screenshots, logs, or ticket
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  record-acceptance:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    env:
+      RELEASE_SHA: ${{ inputs.release_sha }}
+      PHYSICAL_RESULT: ${{ inputs.physical_result }}
+      EVIDENCE_REFERENCE: ${{ inputs.evidence_reference }}
+    steps:
+      - name: Validate physical acceptance declaration
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Physical acceptance must be recorded from main."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "release_sha must be a full lowercase 40-character Git commit SHA."
+            exit 1
+          fi
+          if [[ "$PHYSICAL_RESULT" != "PASS" ]]; then
+            echo "Physical acceptance was not declared PASS."
+            exit 1
+          fi
+          if [[ -z "$EVIDENCE_REFERENCE" ]]; then
+            echo "An evidence reference is required."
+            exit 1
+          fi
+
+      - name: Require successful signed Android release for exact SHA
+        id: build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow build-release.yml \
+            --commit "$RELEASE_SHA" \
+            --status success \
+            --limit 1 \
+            --json databaseId \
+            --jq '.[0].databaseId // empty')"
+          if [[ -z "$run_id" ]]; then
+            echo "No successful Build Android Release run exists for $RELEASE_SHA."
+            exit 1
+          fi
+          artifact_count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+            --jq "[.artifacts[] | select(.name == \"android-release-$RELEASE_SHA\" and .expired == false)] | length")"
+          if [[ "$artifact_count" != "1" ]]; then
+            echo "The exact signed Android artifact is missing or expired for $RELEASE_SHA."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Verify release SHA remains in main history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check main ancestry
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor HEAD origin/main
+
+      - name: Create acceptance record
+        shell: bash
+        run: |
+          {
+            printf 'platform=android\n'
+            printf 'release_sha=%s\n' "$RELEASE_SHA"
+            printf 'signed_build_run_id=%s\n' "${{ steps.build.outputs.run_id }}"
+            printf 'physical_device=DTH-A116\n'
+            printf 'result=PASS\n'
+            printf 'evidence_reference=%s\n' "$EVIDENCE_REFERENCE"
+            printf 'recorded_by=%s\n' "$GITHUB_ACTOR"
+            printf 'recorded_at_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > android-physical-acceptance.txt
+
+      - name: Preserve physical acceptance evidence record
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-physical-acceptance-${{ inputs.release_sha }}
+          path: android-physical-acceptance.txt
+          if-no-files-found: error
+          retention-days: 90
