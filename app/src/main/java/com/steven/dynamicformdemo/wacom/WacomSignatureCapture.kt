@@ -9,7 +9,6 @@ import android.graphics.Point
 import android.util.Base64
 import android.util.DisplayMetrics
 import androidx.activity.result.ActivityResult
-import com.steven.dynamicformdemo.BuildConfig
 import com.wacom.signature.sdk.Hash
 import com.wacom.signature.sdk.ImageType
 import com.wacom.signature.sdk.Key
@@ -64,7 +63,6 @@ object WacomSignatureCapture {
     // Margin (in pixels) left around the signature inside the render canvas. A larger margin
     // gives the auto-fit algorithm room to breathe instead of stretching ink edge-to-edge.
 
-
     data class CaptureResult(
         val signatureAnswer: String?,
         val errorMessage: String?
@@ -79,7 +77,7 @@ object WacomSignatureCapture {
     )
 
     fun isConfigured(): Boolean {
-        return BuildConfig.WACOM_SIGNATURE_LICENSE.isNotBlank()
+        return WacomLicenseProvider.isConfigured()
     }
 
     fun findActivity(context: Context): Activity? {
@@ -101,15 +99,14 @@ object WacomSignatureCapture {
         who: String,
         why: String
     ): Intent {
-        if (!isConfigured()) {
-            throw IllegalStateException("Wacom license is missing.")
-        }
+        val license = WacomLicenseProvider.currentOrNull()
+            ?: throw IllegalStateException("Wacom signature capture is not activated on this device.")
 
         val dimensions = getCaptureWindowDimensions(activity)
 
         val intent = Intent(activity, DynamicCaptureActivity::class.java)
 
-        intent.putExtra(DynamicCaptureActivity.LICENSE, BuildConfig.WACOM_SIGNATURE_LICENSE)
+        intent.putExtra(DynamicCaptureActivity.LICENSE, license)
         intent.putExtra(DynamicCaptureActivity.WHO, who)
         intent.putExtra(DynamicCaptureActivity.WHY, why)
         intent.putExtra(DynamicCaptureActivity.WIDTH, dimensions.x)
@@ -294,9 +291,11 @@ object WacomSignatureCapture {
         signatureBytes: ByteArray?,
         signatureString: String? = null
     ): String? {
+        val license = WacomLicenseProvider.currentOrNull() ?: return null
+
         return try {
             val signature = Signature(context)
-            signature.setLicense(BuildConfig.WACOM_SIGNATURE_LICENSE)
+            signature.setLicense(license)
 
             when {
                 signatureBytes != null -> signature.setSigData(signatureBytes)
@@ -329,8 +328,8 @@ object WacomSignatureCapture {
                 RENDER_WIDTH, renderHeight,
                 ImageType.PNG,
                 2.0f,
-                0xFF000000.toInt(),   // opaque black ink (was 0x000000 — alpha 0, invisible)
-                0xFFFFFFFF.toInt(),   // opaque white background (was 0xFFFFFF — same alpha issue)
+                0xFF000000.toInt(),
+                0xFFFFFFFF.toInt(),
                 RENDER_MARGIN, RENDER_MARGIN,
                 RENDER_COLOR_ARGB_8888
             )
