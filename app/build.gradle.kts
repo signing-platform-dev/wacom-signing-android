@@ -23,7 +23,6 @@ fun configValue(name: String): String {
         ?: System.getenv(name)?.trim().orEmpty()
 }
 
-val wacomSignatureLicense = configValue("WACOM_SIGNATURE_LICENSE")
 val configuredApiBaseUrl = configValue("API_BASE_URL")
 val debugApiBaseUrl = configuredApiBaseUrl.ifBlank { "http://10.0.2.2:5054/" }
 val releaseApiBaseUrl = configuredApiBaseUrl.ifBlank { "https://invalid.invalid/" }
@@ -74,11 +73,6 @@ android {
         debug {
             buildConfigField(
                 "String",
-                "WACOM_SIGNATURE_LICENSE",
-                "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
-            )
-            buildConfigField(
-                "String",
                 "API_BASE_URL",
                 "\"${debugApiBaseUrl.escapeForBuildConfig()}\""
             )
@@ -91,11 +85,6 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("release")
-            buildConfigField(
-                "String",
-                "WACOM_SIGNATURE_LICENSE",
-                "\"${wacomSignatureLicense.escapeForBuildConfig()}\""
-            )
             buildConfigField(
                 "String",
                 "API_BASE_URL",
@@ -133,9 +122,6 @@ val validateReleaseConfig by tasks.registering {
         }
         require(configuredApiBaseUrl.endsWith("/")) {
             "API_BASE_URL must end with '/'."
-        }
-        require(wacomSignatureLicense.isNotBlank()) {
-            "WACOM_SIGNATURE_LICENSE must be configured for release builds."
         }
         require(releaseStoreFile.isNotBlank()) {
             "ANDROID_RELEASE_STORE_FILE must be configured for release builds."
