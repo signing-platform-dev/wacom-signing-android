@@ -1,13 +1,18 @@
 package com.steven.dynamicformdemo.wacom
 
 /**
- * Runtime-only boundary for the Wacom Signature SDK licence.
+ * Runtime-only boundary for Signy's Wacom Signature SDK commercial licence.
  *
- * The licence must never be compiled into BuildConfig, committed to Git,
+ * This is a vendor licence owned/managed by Signy. It is NOT the customer's
+ * Signy subscription/licence and must never be given to a tenant or exposed as
+ * a tenant setting.
+ *
+ * The Wacom licence must never be compiled into BuildConfig, committed to Git,
  * logged, displayed in customer UI, or written to Room/shared preferences.
- * A future vendor-controlled activation client may install an authorised
+ * A future Signy-controlled activation client may install an authorised
  * licence for the authenticated device/session after the server confirms the
- * tenant entitlement and Wacom licensing model.
+ * tenant is entitled to handwritten signature capture and after Wacom confirms
+ * the permitted commercial provisioning model.
  *
  * Keeping the value in process memory does not make a client-side secret
  * impossible to extract from a compromised/rooted device. Commercial
