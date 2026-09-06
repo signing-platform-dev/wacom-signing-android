@@ -96,7 +96,6 @@ jobs:
       - name: Build signed APK and AAB
         env:
           API_BASE_URL: ${{ vars.ANDROID_API_BASE_URL }}
-          WACOM_SIGNATURE_LICENSE: ${{ secrets.WACOM_SIGNATURE_LICENSE }}
           ANDROID_RELEASE_STORE_FILE: ${{ runner.temp }}/android-release.jks
           ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
           ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}

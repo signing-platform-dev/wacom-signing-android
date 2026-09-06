@@ -49,6 +49,19 @@ jobs:
             exit 1
           fi
 
+      - name: Reject build-time Wacom licence embedding
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RIn 'WACOM_SIGNATURE_LICENSE' app .github/workflows/build-release.yml; then
+            echo "Wacom licence material must not be compiled into the Android app or supplied to the release build." >&2
+            exit 1
+          fi
+          if grep -RInE 'buildConfigField\([^\n]*WACOM.*LICENSE|BuildConfig\.[A-Z0-9_]*WACOM[A-Z0-9_]*LICENSE' app; then
+            echo "Wacom licence material must not be exposed through BuildConfig." >&2
+            exit 1
+          fi
+
       - name: Check Stage 7 physical acceptance helper syntax
         run: bash -n scripts/stage7-android-ui-acceptance.sh
 

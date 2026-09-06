@@ -10,8 +10,10 @@ sdk.dir=/path/to/your/android/sdk
 # For production: https://signplatform.duckdns.org/
 API_BASE_URL=https://signplatform.duckdns.org/
 
-# Wacom tablet signature SDK licence key (obtain from Wacom developer portal)
-WACOM_SIGNATURE_LICENSE=
+# Wacom Signature SDK licensing is deliberately NOT configured here.
+# The production app must not compile a Wacom licence into BuildConfig/APK.
+# Wacom capture stays unavailable until an authorised vendor-controlled
+# runtime activation path installs a licence for the current process.
 
 # Commercial Android release signing identity.
 # Keep the keystore and all passwords outside Git.
