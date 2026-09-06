@@ -85,10 +85,15 @@ jobs:
 
       - name: Check main ancestry
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
-          git fetch origin main --no-tags
-          git merge-base --is-ancestor HEAD origin/main
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$RELEASE_SHA...main" --jq '.status')"
+          if [[ "$status" != "ahead" && "$status" != "identical" ]]; then
+            echo "Release SHA $RELEASE_SHA is not contained in current main (compare status: $status)." >&2
+            exit 1
+          fi
 
       - name: Create acceptance record
         shell: bash
