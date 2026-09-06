@@ -40,7 +40,7 @@ import com.steven.dynamicformdemo.presentation.common.SigningHeaderCard
 import com.steven.dynamicformdemo.presentation.common.SigningMetric
 import com.steven.dynamicformdemo.presentation.common.SigningStatusPill
 import com.steven.dynamicformdemo.presentation.common.SigningStatusTone
-import com.steven.dynamicformdemo.wacom.WacomSignatureCapture
+import com.steven.dynamicformdemo.signature.SignatureCapture
 
 @Composable
 fun FormPreviewScreen(
@@ -149,9 +149,9 @@ fun PreviewAnswerCard(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        if (field.type == "signature" && isWacomSignatureAnswer(rawAnswer)) {
+        if (field.type == "signature" && SignatureCapture.isSignatureAnswer(rawAnswer)) {
             SignaturePreviewNotice(
-                imageBase64 = WacomSignatureCapture.extractVisibleSignaturePngBase64(rawAnswer)
+                imageBase64 = SignatureCapture.extractVisibleSignaturePngBase64(rawAnswer)
             )
         } else {
             Text(
@@ -289,13 +289,8 @@ private fun ErrorCard(message: String) {
 
 fun getPreviewDisplayAnswer(field: FormField, rawAnswer: String): String {
     if (rawAnswer.isBlank()) return "No answer"
-    if (field.type == "signature") return WacomSignatureCapture.getSignatureDisplayText(rawAnswer)
+    if (field.type == "signature") return SignatureCapture.getSignatureDisplayText(rawAnswer)
     return rawAnswer
-}
-
-private fun isWacomSignatureAnswer(rawAnswer: String): Boolean {
-    return rawAnswer.startsWith(WacomSignatureCapture.SIGNATURE_PREFIX) ||
-        rawAnswer.startsWith(WacomSignatureCapture.SIGNATURE_JSON_PREFIX)
 }
 
 private fun decodePngBase64ToImageBitmap(imageBase64: String?): ImageBitmap? {
