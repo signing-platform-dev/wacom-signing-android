@@ -14,7 +14,6 @@ import com.steven.dynamicformdemo.signature.SignatureCapture
  * the vendor-neutral provider registry, so changing the active hardware vendor
  * does not require rewriting the form workflow.
  */
-@Deprecated("Use vendor-neutral SignatureCapture for new code.")
 object WacomSignatureCapture {
     const val SIGNATURE_PREFIX = WacomSignatureCaptureProvider.SIGNATURE_PREFIX
     const val SIGNATURE_JSON_PREFIX = WacomSignatureCaptureProvider.SIGNATURE_JSON_PREFIX
